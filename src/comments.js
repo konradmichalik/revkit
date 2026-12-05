@@ -220,7 +220,9 @@ export function listGitLabComments(ctx, pr, options) {
       body: firstNote.body,
       file: position?.new_path || position?.old_path || null,
       line: position?.new_line || position?.old_line || null,
-      resolved: d.notes.some((n) => n.resolved) || false,
+      // A plain MR comment (resolvable: false) can never be resolved, so it
+      // must not hold up readiness forever.
+      resolved: firstNote.resolvable === false || d.notes.some((n) => n.resolved),
       createdAt: firstNote.created_at,
       ...(options.context ? { diffHunk: gitlabDiffHunk(diffs, position) } : {}),
       ...(options.withReplies
