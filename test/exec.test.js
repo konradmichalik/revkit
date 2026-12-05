@@ -20,6 +20,18 @@ describe('execText', () => {
     )
   })
 
+  it('accepts output above the 1 MiB Node default', () => {
+    const big = execText(process.execPath, ['-e', "process.stdout.write('x'.repeat(2 * 1024 * 1024))"])
+    assert.equal(big.length, 2 * 1024 * 1024)
+  })
+
+  it('reports oversized output with a readable message', () => {
+    assert.throws(
+      () => execText(process.execPath, ['-e', "process.stdout.write('x'.repeat(4096))"], { maxBuffer: 1024 }),
+      /exceeds \d+ MiB/
+    )
+  })
+
   it('passes arguments verbatim without a shell', () => {
     const marker = join(mkdtempSync(join(tmpdir(), 'revkit-')), 'pwned')
     const payload = `x; touch ${marker}; $(touch ${marker}) \`touch ${marker}\` ' "`
