@@ -25,7 +25,8 @@ describe('listChecks — GitHub', () => {
   })
 
   it('maps check runs with conclusion and duration', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return {
           check_runs: [{
@@ -56,7 +57,8 @@ describe('listChecks — GitHub', () => {
   })
 
   it('maps commit statuses with description as conclusion', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return { check_runs: [] }
       }
@@ -84,7 +86,8 @@ describe('listChecks — GitHub', () => {
   })
 
   it('deduplicates: prefers entry with conclusion over null', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return {
           check_runs: [{
@@ -119,7 +122,8 @@ describe('listChecks — GitHub', () => {
   })
 
   it('maps pending check runs', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return {
           check_runs: [{
@@ -152,7 +156,8 @@ describe('listChecks — GitHub', () => {
   })
 
   it('returns empty array when no check runs and no statuses', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return { check_runs: [] }
       }
@@ -168,7 +173,8 @@ describe('listChecks — GitHub', () => {
   })
 
   it('falls back to output.summary when output.title is absent', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return {
           check_runs: [{
@@ -212,7 +218,8 @@ describe('listChecks — GitLab', () => {
   })
 
   it('maps GitLab jobs with failure_reason and duration', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('/pipelines')) {
         if (cmd.includes('/jobs')) {
           return [{
@@ -240,7 +247,8 @@ describe('listChecks — GitLab', () => {
 
   it('requests all pages of pipelines and jobs', () => {
     const calls = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       calls.push(cmd)
       return cmd.includes('/jobs') ? [] : [{ id: 99 }]
     }
@@ -249,12 +257,13 @@ describe('listChecks — GitLab', () => {
 
     assert.equal(calls.length, 2)
     for (const cmd of calls) {
-      assert.match(cmd, /\?per_page=100" --paginate$/)
+      assert.match(cmd, /\?per_page=100 --paginate$/)
     }
   })
 
   it('returns empty array when no pipelines', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('/pipelines')) {
         return []
       }
@@ -267,7 +276,8 @@ describe('listChecks — GitLab', () => {
   })
 
   it('maps success jobs with null conclusion', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('/pipelines')) {
         if (cmd.includes('/jobs')) {
           return [{
@@ -353,7 +363,8 @@ describe('fetchCheckLog — GitHub', () => {
   })
 
   it('fetches and processes an Actions job log', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return {
           check_runs: [{
@@ -365,7 +376,8 @@ describe('fetchCheckLog — GitHub', () => {
       }
       return { statuses: [] }
     }
-    _deps.execText = (cmd) => {
+    _deps.execText = (...argv) => {
+      const cmd = argv.flat().join(' ')
       assert.match(cmd, /actions\/jobs\/99\/logs/)
       return 'line1\nline2\n'
     }
@@ -379,7 +391,8 @@ describe('fetchCheckLog — GitHub', () => {
   })
 
   it('returns log:null + external url for a non-Actions check-run', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return {
           check_runs: [{
@@ -400,7 +413,8 @@ describe('fetchCheckLog — GitHub', () => {
   })
 
   it('returns log:null for a commit status (external)', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return { check_runs: [] }
       }
@@ -413,7 +427,8 @@ describe('fetchCheckLog — GitHub', () => {
   })
 
   it('throws MultipleChecksError with candidates on an ambiguous name', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
         return {
           check_runs: [
@@ -433,7 +448,10 @@ describe('fetchCheckLog — GitHub', () => {
   })
 
   it('throws when no check matches the name', () => {
-    _deps.execJSON = (cmd) => (cmd.includes('check-runs') ? { check_runs: [] } : { statuses: [] })
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
+      return cmd.includes('check-runs') ? { check_runs: [] } : { statuses: [] }
+    }
     assert.throws(() => fetchCheckLog('ghost', {}), { message: /No check named "ghost"/ })
   })
 })
@@ -450,7 +468,8 @@ describe('fetchCheckLog — GitLab', () => {
   })
 
   it('fetches a job trace from the latest pipeline', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('/merge_requests/7/pipelines')) {
         return [{ id: 500 }]
       }
@@ -459,7 +478,8 @@ describe('fetchCheckLog — GitLab', () => {
       }
       throw new Error(`Unexpected: ${cmd}`)
     }
-    _deps.execText = (cmd) => {
+    _deps.execText = (...argv) => {
+      const cmd = argv.flat().join(' ')
       assert.match(cmd, /jobs\/900\/trace/)
       return 'trace line 1\ntrace line 2'
     }

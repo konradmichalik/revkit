@@ -60,7 +60,7 @@ const skip = !hasGhAuth() && 'gh not authenticated'
 
 describe('output helpers via CLI', () => {
   it('revkit help prints usage to stdout', () => {
-    const result = execText('node bin/revkit.js help', {
+    const result = execText(process.execPath, ['bin/revkit.js', 'help'], {
       cwd: process.cwd(),
     })
     assert.ok(result.includes('revkit'))
@@ -69,7 +69,7 @@ describe('output helpers via CLI', () => {
   })
 
   it('revkit detect outputs valid JSON', { skip }, () => {
-    const result = execText('node bin/revkit.js detect', {
+    const result = execText(process.execPath, ['bin/revkit.js', 'detect'], {
       cwd: process.cwd(),
     })
     const parsed = JSON.parse(result)

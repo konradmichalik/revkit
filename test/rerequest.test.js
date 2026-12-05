@@ -51,7 +51,8 @@ describe('rerequest', () => {
 
   it('posts requested_reviewers with canonical logins and returns them', () => {
     const commands = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       commands.push(cmd)
       if (cmd.includes('/reviews')) {
         return REVIEWS
@@ -70,7 +71,8 @@ describe('rerequest', () => {
 
   it('does not POST when a reviewer never reviewed (throws first)', () => {
     const commands = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       commands.push(cmd)
       if (cmd.includes('/reviews')) {
         return REVIEWS

@@ -4,6 +4,8 @@ import {
   extractHunk,
   gitlabDiffHunk,
   replyAndResolve,
+  reply,
+  resolve,
   applyFilters,
   listGitHubComments,
   listGitLabComments,
@@ -218,7 +220,8 @@ describe('listGitLabComments', () => {
 
   it('requests all pages of discussions and diffs', () => {
     const calls = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       calls.push(cmd)
       return cmd.endsWith('--paginate') && cmd.includes('/diffs') ? [] : discussion([
         { id: 1, body: 'first', author: { username: 'alice' }, created_at: '2026-08-01T00:00:00Z' },
@@ -229,7 +232,7 @@ describe('listGitLabComments', () => {
 
     assert.equal(calls.length, 2)
     for (const cmd of calls) {
-      assert.match(cmd, /\?per_page=100" --paginate$/)
+      assert.match(cmd, /\?per_page=100 --paginate$/)
     }
   })
 })
@@ -395,5 +398,14 @@ describe('applyFilters', () => {
 
   it('empty authors array is treated as no author filter', () => {
     assert.deepEqual(ids(applyFilters(COMMENTS, { authors: [] })), ['1', '2', '3', '4'])
+  })
+})
+
+describe('discussion id validation', () => {
+  it('rejects ids that are not plain node ids or shas', () => {
+    for (const bad of ['x; touch /tmp/x', '../../users', 'a?resolved=false', '']) {
+      assert.throws(() => reply(bad, 'body'), /Invalid discussion id/)
+      assert.throws(() => resolve(bad), /Invalid discussion id/)
+    }
   })
 })

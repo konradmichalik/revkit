@@ -60,7 +60,16 @@ export function applyFilters(comments, options = {}) {
   return result
 }
 
+// Discussion ids are GraphQL node ids (GitHub) or hex shas (GitLab). They are
+// placed into API paths, so anything else is rejected up front.
+function assertDiscussionId(id) {
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) {
+    throw new Error(`Invalid discussion id: ${id}`)
+  }
+}
+
 export function reply(discussionId, body, options = {}) {
+  assertDiscussionId(discussionId)
   const ctx = detect(options)
 
   if (ctx.platform === 'github') {
@@ -71,6 +80,7 @@ export function reply(discussionId, body, options = {}) {
 }
 
 export function resolve(discussionId, options = {}) {
+  assertDiscussionId(discussionId)
   const ctx = detect(options)
 
   if (ctx.platform === 'github') {
@@ -136,10 +146,14 @@ export function listGitHubComments(ctx, pr, options) {
   let cursor = null
 
   do {
-    const cursorArg = cursor ? `-f cursor=${cursor}` : ''
-    const result = _deps.execJSON(
-      `gh api graphql -f owner=${owner} -f repo=${repo} -F prNumber=${pr.number} ${cursorArg} -f query='${GITHUB_THREADS_QUERY}'`
-    )
+    const result = _deps.execJSON('gh', [
+      'api', 'graphql',
+      '-f', `owner=${owner}`,
+      '-f', `repo=${repo}`,
+      '-F', `prNumber=${pr.number}`,
+      ...(cursor ? ['-f', `cursor=${cursor}`] : []),
+      '-f', `query=${GITHUB_THREADS_QUERY}`,
+    ])
 
     const threads = result.data.repository.pullRequest.reviewThreads
     for (const thread of threads.nodes) {
@@ -178,14 +192,12 @@ function toGitLabReply(n) {
 
 export function listGitLabComments(ctx, pr, options) {
   const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
-  const discussions = _deps.execJSON(
-    glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/discussions`)
-  )
+  const discussions = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/discussions`))
 
   // GitLab, unlike GitHub, does not carry the hunk on the note, so with --context
   // we fetch the MR diff once and slice the anchoring hunk out of it per comment.
   const diffs = options.context
-    ? _deps.execJSON(glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/diffs`))
+    ? _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/diffs`))
     : null
 
   const allComments = []
@@ -229,7 +241,7 @@ function resolveGitHub(threadId) {
     }
   `
 
-  _deps.execJSON(`gh api graphql -f threadId=${threadId} -f query='${mutation}'`)
+  _deps.execJSON('gh', ['api', 'graphql', '-f', `threadId=${threadId}`, '-f', `query=${mutation}`])
 
   return { success: true }
 }
@@ -242,11 +254,12 @@ function replyGitHub(_ctx, threadId, body) {
       }
     }
   `
-  const escaped = body.replace(/'/g, "'\\''")
-
-  const result = _deps.execJSON(
-    `gh api graphql -f threadId=${threadId} -f body='${escaped}' -f query='${mutation}'`
-  )
+  const result = _deps.execJSON('gh', [
+    'api', 'graphql',
+    '-f', `threadId=${threadId}`,
+    '-f', `body=${body}`,
+    '-f', `query=${mutation}`,
+  ])
 
   const replyId = result.data?.addPullRequestReviewThreadReply?.comment?.id || null
 
@@ -256,11 +269,11 @@ function replyGitHub(_ctx, threadId, body) {
 function replyGitLab(ctx, discussionId, body, options = {}) {
   const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
   const pr = findPR(options)
-  const escaped = body.replace(/'/g, "'\\''")
-
-  const result = _deps.execJSON(
-    `glab api projects/${projectId}/merge_requests/${pr.number}/discussions/${discussionId}/notes -X POST -f body='${escaped}'`
-  )
+  const result = _deps.execJSON('glab', [
+    'api', `projects/${projectId}/merge_requests/${pr.number}/discussions/${discussionId}/notes`,
+    '-X', 'POST',
+    '-f', `body=${body}`,
+  ])
 
   return { success: true, id: String(result.id) }
 }
@@ -269,9 +282,10 @@ function resolveGitLab(ctx, discussionId, options = {}) {
   const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
   const pr = findPR(options)
 
-  _deps.execText(
-    `glab api "projects/${projectId}/merge_requests/${pr.number}/discussions/${discussionId}?resolved=true" -X PUT`
-  )
+  _deps.execText('glab', [
+    'api', `projects/${projectId}/merge_requests/${pr.number}/discussions/${discussionId}?resolved=true`,
+    '-X', 'PUT',
+  ])
 
   return { success: true }
 }
