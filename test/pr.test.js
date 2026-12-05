@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { findPR, MultipleMRsError, _deps } from '../src/pr.js'
+import { findPR, MultipleMRsError, _deps, _cache } from '../src/pr.js'
 
 describe('MultipleMRsError', () => {
   it('stores candidates and has descriptive message', () => {
@@ -46,6 +46,7 @@ describe('findGitLabMR', () => {
     originalDetect = _deps.detect
     originalExecJSON = _deps.execJSON
     _deps.detect = () => GITLAB_DETECT
+    _cache.clear()
   })
 
   afterEach(() => {
@@ -158,6 +159,31 @@ describe('findPR --pr validation', () => {
     } finally {
       _deps.detect = originalDetect
       _deps.execJSON = originalExecJSON
+    }
+  })
+})
+
+describe('findPR caching', () => {
+  it('resolves the PR once per target and number within a process', () => {
+    const originalDetect = _deps.detect
+    const originalExecJSON = _deps.execJSON
+    _cache.clear()
+    _deps.detect = () => GITLAB_DETECT
+    let calls = 0
+    _deps.execJSON = () => {
+      calls++
+      return MR_API_RESPONSE(5)
+    }
+    try {
+      findPR({ number: 5 })
+      findPR({ number: 5 })
+      assert.equal(calls, 1)
+      findPR({ number: 5, repo: 'other/repo' })
+      assert.equal(calls, 2)
+    } finally {
+      _deps.detect = originalDetect
+      _deps.execJSON = originalExecJSON
+      _cache.clear()
     }
   })
 })
