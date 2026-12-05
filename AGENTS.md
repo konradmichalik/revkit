@@ -13,7 +13,7 @@ revkit is a Node.js CLI that abstracts Git platform operations (GitHub and GitLa
 
 - `bin/revkit.js`: CLI entry point and subcommand routing (`detect`, `pr`, `comments`, `reply`, `resolve`, `checks`, `rerequest`, `status`, `whoami`, `help`)
 - `src/exec.js`: `child_process` wrapper (`execText`, `execJSON`). Always argv-based via `execFileSync`, never a shell
-- `src/args.js`: flag parsing (`parseFlag`, `parseFlagAll`, `parseTarget`, positionals)
+- `src/args.js`: strict per-subcommand flag parsing via `node:util` `parseArgs` (`COMMANDS` option table, `parseCommand`, `targetOptions`)
 - `src/output.js`: `json()` writes a `schemaVersion` envelope to stdout, `error()` and `warn()` write to stderr
 - `src/target.js`: target repo resolution (flag, env, default) and remote URL validation
 - `src/platform.js`: GitHub or GitLab detection from the resolved target host
@@ -44,7 +44,7 @@ npm test                        # node --test test/**/*.test.js
 ```
 
 - Every `src/*.js` module has a matching `test/*.test.js`
-- `test/skill.test.js` asserts that `SKILL.md` documents every subcommand and behaviour-changing flag defined in `bin/revkit.js`. Add new commands and flags to both, or CI fails
+- `test/skill.test.js` asserts that `SKILL.md` documents every subcommand and flag in the `COMMANDS` table of `src/args.js`. Add new commands and flags to both, or CI fails
 - CI runs the tests (`test.yml`) and ESLint (`lint.yml`) on Node 22 for pushes to `main` and `renovate/**` and for pull requests
 
 ## Code style and linting
