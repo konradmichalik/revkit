@@ -61,16 +61,12 @@ function rerequestGitHub(ctx, reviewers, options) {
   const { owner, repo } = ctx
   const pr = _deps.findPR(options)
 
-  const reviews = _deps.execJSON(
-    `gh api repos/${owner}/${repo}/pulls/${pr.number}/reviews --paginate`
-  )
+  const reviews = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/pulls/${pr.number}/reviews`, '--paginate'])
 
   const resolved = resolveReviewers(reviewers, reviews)
-  const fields = resolved.map((r) => `-f 'reviewers[]=${r}'`).join(' ')
+  const fields = resolved.flatMap((r) => ['-f', `reviewers[]=${r}`])
 
-  _deps.execJSON(
-    `gh api repos/${owner}/${repo}/pulls/${pr.number}/requested_reviewers -X POST ${fields}`
-  )
+  _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/pulls/${pr.number}/requested_reviewers`, '-X', 'POST', ...fields])
 
   return { success: true, reviewers: resolved }
 }

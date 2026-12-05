@@ -18,7 +18,8 @@ describe('whoami', () => {
   it('returns the GitHub login via gh api', () => {
     _deps.detect = () => ({ platform: 'github' })
     const commands = []
-    _deps.execText = (cmd) => {
+    _deps.execText = (...argv) => {
+      const cmd = argv.flat().join(' ')
       commands.push(cmd)
       return 'konradmichalik'
     }
@@ -33,7 +34,8 @@ describe('whoami', () => {
   it('returns the GitLab username via glab api with the resolved host', () => {
     _deps.detect = () => ({ platform: 'gitlab', host: 'gitlab.com' })
     const commands = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       commands.push(cmd)
       return { username: 'kmichalik' }
     }
@@ -48,7 +50,8 @@ describe('whoami', () => {
   it('resolves a self-hosted GitLab host, consistent with detect', () => {
     _deps.detect = () => ({ platform: 'gitlab', host: 'gitlab.example.com' })
     const commands = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       commands.push(cmd)
       return { username: 'jdoe' }
     }

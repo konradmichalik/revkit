@@ -3,7 +3,7 @@ import { resolveTarget } from './target.js'
 
 export function detect(options = {}) {
   const target = resolveTarget(options)
-  const branch = execText('git branch --show-current')
+  const branch = execText('git', ['branch', '--show-current'])
   const platform = detectPlatform(target.host)
 
   return {
@@ -39,7 +39,7 @@ function detectPlatform(host) {
 
 function isGlabAuthenticated(host) {
   try {
-    execText(`glab auth status --hostname ${host}`)
+    execText('glab', ['auth', 'status', '--hostname', host])
     return true
   } catch {
     return false
@@ -48,14 +48,11 @@ function isGlabAuthenticated(host) {
 
 function requireCLI(bin, url) {
   try {
-    execText(`which ${bin}`)
-  } catch {
-    throw new Error(`${bin} CLI not found. Install it from ${url}`)
-  }
-
-  try {
-    execText(`${bin} auth status`)
-  } catch {
+    execText(bin, ['auth', 'status'])
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      throw new Error(`${bin} CLI not found. Install it from ${url}`)
+    }
     throw new Error(`${bin} CLI not authenticated. Run: ${bin} auth login`)
   }
 }

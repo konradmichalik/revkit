@@ -10,10 +10,10 @@ export function whoami(options = {}) {
   const { platform, host } = _deps.detect(options)
 
   if (platform === 'github') {
-    return { user: _deps.execText('gh api user --jq .login'), platform }
+    return { user: _deps.execText('gh', ['api', 'user', '--jq', '.login']), platform }
   }
 
   // Older glab versions don't support --jq, so parse the raw JSON response instead.
-  const user = _deps.execJSON(`glab api user --hostname ${host}`)
+  const user = _deps.execJSON('glab', ['api', 'user', '--hostname', host])
   return { user: user.username, platform }
 }

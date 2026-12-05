@@ -18,6 +18,7 @@ function listBranchMRs(owner, repo, branch) {
   const projectId = encodeURIComponent(`${owner}/${repo}`)
   const branchParam = encodeURIComponent(branch)
   const mrs = _deps.execJSON(
+    'glab',
     glabPaginated(`projects/${projectId}/merge_requests?source_branch=${branchParam}&state=opened`)
   )
   return mrs.map((mr) => ({
@@ -33,6 +34,9 @@ function listBranchMRs(owner, repo, branch) {
 export function findPR(options = {}) {
   const { platform, owner, repo, branch, source } = _deps.detect(options)
   const number = options.number
+  if (number !== undefined && number !== null && !/^[1-9]\d*$/.test(String(number))) {
+    throw new Error(`Invalid --pr value (expected a positive integer): ${number}`)
+  }
   const overridden = source !== undefined && source !== 'default'
   // note: source is undefined only under test mocks; real detect() always sets it
 
@@ -44,14 +48,16 @@ export function findPR(options = {}) {
 }
 
 function findGitHubPR(owner, repo, number, overridden) {
-  const fields = 'number,title,url,state,author,headRefOid'
-  const repoArg = `--repo ${owner}/${repo}`
+  const args = ['pr', 'view']
+  if (number) {
+    args.push(String(number))
+  }
+  if (number || overridden) {
+    args.push('--repo', `${owner}/${repo}`)
+  }
+  args.push('--json', 'number,title,url,state,author,headRefOid')
 
-  const data = number
-    ? _deps.execJSON(`gh pr view ${number} ${repoArg} --json ${fields}`)
-    : overridden
-      ? _deps.execJSON(`gh pr view ${repoArg} --json ${fields}`)
-      : _deps.execJSON(`gh pr view --json ${fields}`)
+  const data = _deps.execJSON('gh', args)
 
   return {
     platform: 'github',
@@ -80,7 +86,7 @@ function findGitLabMR(owner, repo, branch, number) {
   const projectId = encodeURIComponent(`${owner}/${repo}`)
 
   if (number) {
-    return toGitLabPR(_deps.execJSON(`glab api projects/${projectId}/merge_requests/${number}`))
+    return toGitLabPR(_deps.execJSON('glab', ['api', `projects/${projectId}/merge_requests/${number}`]))
   }
 
   const mrs = listBranchMRs(owner, repo, branch)
@@ -90,9 +96,9 @@ function findGitLabMR(owner, repo, branch, number) {
   }
 
   if (mrs.length === 1) {
-    return toGitLabPR(_deps.execJSON(`glab api projects/${projectId}/merge_requests/${mrs[0].number}`))
+    return toGitLabPR(_deps.execJSON('glab', ['api', `projects/${projectId}/merge_requests/${mrs[0].number}`]))
   }
 
   // 0 MRs — use glab mr view for its standard error message
-  return toGitLabPR(_deps.execJSON('glab mr view --output json'))
+  return toGitLabPR(_deps.execJSON('glab', ['mr', 'view', '--output', 'json']))
 }

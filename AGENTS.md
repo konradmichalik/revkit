@@ -12,7 +12,7 @@ revkit is a Node.js CLI that abstracts Git platform operations (GitHub and GitLa
 ## Structure
 
 - `bin/revkit.js`: CLI entry point and subcommand routing (`detect`, `pr`, `comments`, `reply`, `resolve`, `checks`, `rerequest`, `status`, `whoami`, `help`)
-- `src/exec.js`: `child_process` wrapper (`execText`, `execJSON`, `execFileText`)
+- `src/exec.js`: `child_process` wrapper (`execText`, `execJSON`). Always argv-based via `execFileSync`, never a shell
 - `src/args.js`: flag parsing (`parseFlag`, `parseFlagAll`, `parseTarget`, positionals)
 - `src/output.js`: `json()` writes a `schemaVersion` envelope to stdout, `error()` and `warn()` write to stderr
 - `src/target.js`: target repo resolution (flag, env, default) and remote URL validation
