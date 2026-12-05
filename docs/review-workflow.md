@@ -58,6 +58,15 @@ Folds review feedback and pipeline state into one readiness check:
 `ready` is `true` only when every thread is resolved and the pipeline state is
 `success`.
 
+- **GitHub**: `pipeline.state` is derived from the checks (any failure wins,
+  then pending); `pipeline.url` points to the PR's checks tab.
+- **GitLab**: `pipeline.state` is the status GitLab computes for the MR's
+  latest pipeline, so jobs with `allow_failure` and non-blocking manual jobs
+  do not hold up readiness; `pipeline.url` is that pipeline. Unknown or
+  in-progress statuses count as `pending`.
+- Plain GitLab MR comments that cannot be resolved are reported as
+  `resolved: true`, so they never block readiness.
+
 ```bash
 revkit status
 ```

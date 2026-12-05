@@ -208,6 +208,22 @@ describe('listGitLabComments', () => {
     ])
   })
 
+  it('treats a non-resolvable plain comment as resolved', () => {
+    _deps.execJSON = () => discussion([
+      { id: 1, body: 'general remark', resolvable: false, author: { username: 'alice' }, created_at: '2026-08-01T00:00:00Z' },
+    ])
+
+    assert.equal(listGitLabComments(ctx, pr, {})[0].resolved, true)
+  })
+
+  it('keeps a resolvable thread unresolved until a note is resolved', () => {
+    _deps.execJSON = () => discussion([
+      { id: 1, body: 'fix this', resolvable: true, resolved: false, author: { username: 'alice' }, created_at: '2026-08-01T00:00:00Z' },
+    ])
+
+    assert.equal(listGitLabComments(ctx, pr, {})[0].resolved, false)
+  })
+
   it('with --with-replies: a discussion with no replies returns replies: []', () => {
     _deps.execJSON = () => discussion([
       { id: 1, body: 'only note', author: { username: 'alice' }, created_at: '2026-08-01T00:00:00Z' },
