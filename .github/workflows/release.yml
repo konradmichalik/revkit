@@ -5,8 +5,21 @@ on:
     tags:
       - '*'
 
+permissions:
+  contents: read
+
 jobs:
+  # A tag must not publish code that fails tests or lint.
+  test:
+    uses: ./.github/workflows/test.yml
+
+  lint:
+    uses: ./.github/workflows/lint.yml
+
   release:
+    needs: [test, lint]
+    permissions:
+      contents: write
     uses: konradmichalik/reusable-github-actions/.github/workflows/release.yml@c460c0166a646cb65fd059c8d2f7d895ff3c787b # 0.1.0
 
   publish-npm:
@@ -16,16 +29,17 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
-      # OIDC trusted publishing (no NPM_TOKEN) requires npm >= 11.5
+      # OIDC trusted publishing (no NPM_TOKEN) requires npm >= 11.5. Pin the
+      # major so a broken or compromised npm@latest never runs in this job.
       - name: Update npm
-        run: npm install -g npm@latest
+        run: npm install -g npm@11
 
       - name: Publish to npm
         run: npm publish --access public
