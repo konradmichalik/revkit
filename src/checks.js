@@ -61,15 +61,29 @@ function fetchGitHubChecks(ctx, pr) {
   return { runs: pages('check-runs', 'check_runs'), statuses: pages('status', 'statuses') }
 }
 
+// The same name can appear more than once: a check run and a commit status for
+// the same context, or two workflows with an identically named job. Keep the
+// worst state so a failing duplicate is never hidden; on a tie prefer the entry
+// that carries a conclusion text.
+const STATE_RANK = { success: 0, pending: 1, failure: 2 }
+
 function deduplicateChecks(checks) {
   const seen = new Map()
   for (const check of checks) {
     const existing = seen.get(check.name)
-    if (!existing || (existing.conclusion === null && check.conclusion !== null)) {
+    if (!existing || isPreferred(check, existing)) {
       seen.set(check.name, check)
     }
   }
   return [...seen.values()]
+}
+
+function isPreferred(candidate, existing) {
+  const diff = (STATE_RANK[candidate.state] ?? 1) - (STATE_RANK[existing.state] ?? 1)
+  if (diff !== 0) {
+    return diff > 0
+  }
+  return existing.conclusion === null && candidate.conclusion !== null
 }
 
 function calcDuration(startedAt, completedAt) {
@@ -83,7 +97,8 @@ function mapGitHubCheckState(run) {
   if (run.status !== 'completed') {
     return 'pending'
   }
-  if (run.conclusion === 'success' || run.conclusion === 'skipped') {
+  // neutral does not block merging on GitHub, so it counts as passing
+  if (['success', 'skipped', 'neutral'].includes(run.conclusion)) {
     return 'success'
   }
   return 'failure'
