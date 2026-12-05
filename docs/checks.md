@@ -14,6 +14,12 @@ revkit checks --failed
 
 That's every check that did not pass on the current PR.
 
+`state` is normalized to `success`, `pending` or `failure`. On GitHub,
+`skipped` and `neutral` conclusions count as `success`. When several checks
+share a name (a check run and a commit status for the same context, or two
+workflows with an identically named job), the list keeps one entry per name
+with the worst state, so a failing duplicate is never hidden.
+
 ## `--log <name>`
 
 `checks --failed` says *that* a job failed; `checks --log <name>` says *why*,
