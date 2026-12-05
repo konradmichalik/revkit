@@ -108,7 +108,11 @@ export function replyAndResolve(discussionId, body, options = {}, deps = { reply
   }
 }
 
-const GITHUB_THREADS_QUERY = `
+// Only request what the flags need: the replies of a thread for --with-replies,
+// the diff hunk for --context. Without them a page is 100 threads × 1 comment
+// instead of 100 × 100 comments with hunks.
+export function githubThreadsQuery({ withReplies = false, context = false } = {}) {
+  return `
   query($owner: String!, $repo: String!, $prNumber: Int!, $cursor: String) {
     repository(owner: $owner, name: $repo) {
       pullRequest(number: $prNumber) {
@@ -119,13 +123,12 @@ const GITHUB_THREADS_QUERY = `
             isResolved
             path
             line
-            comments(first: 100) {
+            comments(first: ${withReplies ? 100 : 1}) {
               nodes {
                 id
                 body
                 author { login }
-                createdAt
-                diffHunk
+                createdAt${context ? '\n                diffHunk' : ''}
               }
             }
           }
@@ -134,6 +137,7 @@ const GITHUB_THREADS_QUERY = `
     }
   }
 `
+}
 
 // Maps a raw GraphQL reply node (thread.comments.nodes[1..]) to the public reply shape.
 function toGitHubReply(n) {
@@ -143,6 +147,7 @@ function toGitHubReply(n) {
 export function listGitHubComments(ctx, pr, options) {
   const { owner, repo } = ctx
   const allComments = []
+  const query = githubThreadsQuery(options)
   let cursor = null
 
   do {
@@ -152,7 +157,7 @@ export function listGitHubComments(ctx, pr, options) {
       '-f', `repo=${repo}`,
       '-F', `prNumber=${pr.number}`,
       ...(cursor ? ['-f', `cursor=${cursor}`] : []),
-      '-f', `query=${GITHUB_THREADS_QUERY}`,
+      '-f', `query=${query}`,
     ])
 
     const threads = result.data.repository.pullRequest.reviewThreads
@@ -173,7 +178,7 @@ export function listGitHubComments(ctx, pr, options) {
         createdAt: comment.createdAt,
         // GitHub ships the anchoring hunk on the comment itself — no extra call.
         ...(options.context ? { diffHunk: comment.diffHunk || null } : {}),
-        // Thread comments are capped at 100 (query below) — a thread with more
+        // Thread comments are capped at 100 (githubThreadsQuery) — a thread with more
         // replies than that silently loses the tail rather than erroring.
         ...(options.withReplies ? { replies: replies.map(toGitHubReply) } : {}),
       })

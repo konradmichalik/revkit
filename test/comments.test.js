@@ -8,6 +8,7 @@ import {
   resolve,
   applyFilters,
   listGitHubComments,
+  githubThreadsQuery,
   listGitLabComments,
   _deps,
 } from '../src/comments.js'
@@ -423,5 +424,21 @@ describe('discussion id validation', () => {
       assert.throws(() => reply(bad, 'body'), /Invalid discussion id/)
       assert.throws(() => resolve(bad), /Invalid discussion id/)
     }
+  })
+})
+
+describe('githubThreadsQuery', () => {
+  it('requests only the first comment and no hunk by default', () => {
+    const q = githubThreadsQuery({})
+    assert.match(q, /comments\(first: 1\)/)
+    assert.doesNotMatch(q, /diffHunk/)
+  })
+
+  it('requests replies only with --with-replies', () => {
+    assert.match(githubThreadsQuery({ withReplies: true }), /comments\(first: 100\)/)
+  })
+
+  it('requests the diff hunk only with --context', () => {
+    assert.match(githubThreadsQuery({ context: true }), /diffHunk/)
   })
 })
