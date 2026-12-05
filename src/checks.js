@@ -27,48 +27,38 @@ export function listChecks(options = {}) {
 }
 
 function listGitHubChecks(ctx, pr) {
-  const { owner, repo } = ctx
+  const { runs, statuses } = fetchGitHubChecks(ctx, pr)
 
+  return deduplicateChecks([
+    ...runs.map((run) => ({
+      name: run.name,
+      state: mapGitHubCheckState(run),
+      conclusion: run.output?.title || run.output?.summary?.slice(0, 200) || null,
+      duration: calcDuration(run.started_at, run.completed_at),
+      url: run.html_url || null,
+    })),
+    ...statuses.map((s) => ({
+      name: s.context,
+      state: mapGitHubStatusState(s.state),
+      conclusion: s.description || null,
+      duration: null,
+      url: s.target_url || null,
+    })),
+  ])
+}
+
+// Raw check runs and commit statuses for the PR head, all pages. Both endpoints
+// return an object per page, so --jq unwraps each page to its array and the
+// concatenated per-page arrays are merged by execJSON.
+function fetchGitHubChecks(ctx, pr) {
   if (!pr.headSha) {
     throw new Error('No head SHA available for this PR')
   }
+  const base = `repos/${ctx.owner}/${ctx.repo}/commits/${pr.headSha}`
+  const pages = (endpoint, key) =>
+    _deps.execJSON('gh', ['api', `${base}/${endpoint}?per_page=100`, '--paginate', '--jq', `.${key}`])
 
-  const checkRuns = fetchCheckRuns(owner, repo, pr.headSha)
-  const commitStatuses = fetchCommitStatuses(owner, repo, pr.headSha)
-
-  return deduplicateChecks([...checkRuns, ...commitStatuses])
-}
-
-function fetchCheckRuns(owner, repo, sha) {
-  const result = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/check-runs`, '--paginate'])
-
-  if (!result.check_runs || result.check_runs.length === 0) {
-    return []
-  }
-
-  return result.check_runs.map((run) => ({
-    name: run.name,
-    state: mapGitHubCheckState(run),
-    conclusion: run.output?.title || run.output?.summary?.slice(0, 200) || null,
-    duration: calcDuration(run.started_at, run.completed_at),
-    url: run.html_url || null,
-  }))
-}
-
-function fetchCommitStatuses(owner, repo, sha) {
-  const result = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/status`])
-
-  if (!result.statuses || result.statuses.length === 0) {
-    return []
-  }
-
-  return result.statuses.map((s) => ({
-    name: s.context,
-    state: mapGitHubStatusState(s.state),
-    conclusion: s.description || null,
-    duration: null,
-    url: s.target_url || null,
-  }))
+  return { runs: pages('check-runs', 'check_runs'), statuses: pages('status', 'statuses') }
 }
 
 function deduplicateChecks(checks) {
@@ -110,24 +100,23 @@ function mapGitHubStatusState(state) {
 }
 
 function listGitLabChecks(ctx, pr) {
-  const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
-
-  const pipelines = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`))
-
-  if (!pipelines.length) {
-    return []
-  }
-
-  const latest = pipelines[0]
-  const jobs = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/pipelines/${latest.id}/jobs`))
-
-  return jobs.map((job) => ({
+  return fetchLatestGitLabJobs(ctx, pr).map((job) => ({
     name: job.name,
     state: mapGitLabState(job.status),
     conclusion: job.failure_reason || null,
     duration: job.duration !== null && job.duration !== undefined ? Math.round(job.duration) : null,
     url: job.web_url || null,
   }))
+}
+
+// Jobs of the MR's latest pipeline, or [] when the MR has no pipeline yet.
+function fetchLatestGitLabJobs(ctx, pr) {
+  const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
+  const pipelines = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`))
+  if (!pipelines.length) {
+    return []
+  }
+  return _deps.execJSON('glab', glabPaginated(`projects/${projectId}/pipelines/${pipelines[0].id}/jobs`))
 }
 
 function mapGitLabState(status) {
@@ -160,12 +149,7 @@ export function fetchCheckLog(name, options = {}) {
 }
 
 function githubCheckLog(ctx, pr, name, { tail, raw }) {
-  if (!pr.headSha) {
-    throw new Error('No head SHA available for this PR')
-  }
-
-  const targets = githubLogTargets(ctx.owner, ctx.repo, pr.headSha)
-  const target = matchOne(targets, name)
+  const target = matchOne(githubLogTargets(ctx, pr), name)
 
   // External (non-Actions) checks — commit statuses and app check-runs — expose
   // no logs via the API. Return log:null + the external URL instead of erroring.
@@ -185,26 +169,21 @@ function githubCheckLog(ctx, pr, name, { tail, raw }) {
 
 // Build the set of named log targets from Actions check-runs (which carry a job
 // id in their html_url) and commit statuses (external, never have logs).
-function githubLogTargets(owner, repo, sha) {
-  const runs = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/check-runs`, '--paginate']).check_runs || []
+function githubLogTargets(ctx, pr) {
+  const { runs, statuses } = fetchGitHubChecks(ctx, pr)
 
-  const statuses = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/status`]).statuses || []
-
-  const targets = runs.map((run) => {
-    const jobId = parseActionsJobId(run.html_url)
-    return {
-      name: run.name,
-      conclusion: run.output?.title || null,
-      jobId,
-      url: jobId ? run.html_url : run.details_url || run.html_url || null,
-    }
-  })
-
-  for (const s of statuses) {
-    targets.push({ name: s.context, conclusion: s.description || null, jobId: null, url: s.target_url || null })
-  }
-
-  return targets
+  return [
+    ...runs.map((run) => {
+      const jobId = parseActionsJobId(run.html_url)
+      return {
+        name: run.name,
+        conclusion: run.output?.title || null,
+        jobId,
+        url: jobId ? run.html_url : run.details_url || run.html_url || null,
+      }
+    }),
+    ...statuses.map((s) => ({ name: s.context, conclusion: s.description || null, jobId: null, url: s.target_url || null })),
+  ]
 }
 
 // Actions check-run html_url looks like
@@ -215,20 +194,17 @@ export function parseActionsJobId(htmlUrl) {
 }
 
 function gitlabCheckLog(ctx, pr, name, { tail, raw }) {
-  const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
-
-  const pipelines = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`))
-  if (!pipelines.length) {
+  const jobs = fetchLatestGitLabJobs(ctx, pr)
+  if (!jobs.length) {
     throw new Error('No pipeline found for this merge request')
   }
-
-  const jobs = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/pipelines/${pipelines[0].id}/jobs`))
 
   const target = matchOne(
     jobs.map((j) => ({ name: j.name, id: j.id, conclusion: j.failure_reason || null, url: j.web_url || null })),
     name
   )
 
+  const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
   const text = _deps.execText('glab', ['api', `projects/${projectId}/jobs/${target.id}/trace`])
 
   return {

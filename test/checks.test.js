@@ -1,5 +1,6 @@
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { execJSON as realExecJSON } from '../src/exec.js'
 import { listChecks, fetchCheckLog, processLog, parseActionsJobId, MultipleChecksError, _deps } from '../src/checks.js'
 
 const GITHUB_DETECT = { platform: 'github', owner: 'acme', repo: 'app', branch: 'feat/x' }
@@ -28,20 +29,18 @@ describe('listChecks — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return {
-          check_runs: [{
-            name: 'Test Suite',
-            status: 'completed',
-            conclusion: 'success',
-            output: { title: 'All 42 tests passed', summary: 'Full summary here' },
-            started_at: '2026-01-01T10:00:00Z',
-            completed_at: '2026-01-01T10:00:17Z',
-            html_url: 'https://github.com/acme/app/actions/runs/1',
-          }],
-        }
+        return [{
+          name: 'Test Suite',
+          status: 'completed',
+          conclusion: 'success',
+          output: { title: 'All 42 tests passed', summary: 'Full summary here' },
+          started_at: '2026-01-01T10:00:00Z',
+          completed_at: '2026-01-01T10:00:17Z',
+          html_url: 'https://github.com/acme/app/actions/runs/1',
+        }]
       }
       if (cmd.includes('/status')) {
-        return { statuses: [] }
+        return []
       }
       throw new Error(`Unexpected: ${cmd}`)
     }
@@ -60,17 +59,15 @@ describe('listChecks — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return { check_runs: [] }
+        return []
       }
       if (cmd.includes('/status')) {
-        return {
-          statuses: [{
-            context: 'coverage/coveralls',
-            state: 'failure',
-            description: 'Coverage decreased (-0.03%) to 95.458%',
-            target_url: 'https://coveralls.io/builds/123',
-          }],
-        }
+        return [{
+          context: 'coverage/coveralls',
+          state: 'failure',
+          description: 'Coverage decreased (-0.03%) to 95.458%',
+          target_url: 'https://coveralls.io/builds/123',
+        }]
       }
       throw new Error(`Unexpected: ${cmd}`)
     }
@@ -89,27 +86,23 @@ describe('listChecks — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return {
-          check_runs: [{
-            name: 'coverage/coveralls',
-            status: 'completed',
-            conclusion: 'failure',
-            output: {},
-            started_at: null,
-            completed_at: null,
-            html_url: 'https://github.com/check/1',
-          }],
-        }
+        return [{
+          name: 'coverage/coveralls',
+          status: 'completed',
+          conclusion: 'failure',
+          output: {},
+          started_at: null,
+          completed_at: null,
+          html_url: 'https://github.com/check/1',
+        }]
       }
       if (cmd.includes('/status')) {
-        return {
-          statuses: [{
-            context: 'coverage/coveralls',
-            state: 'failure',
-            description: 'Coverage decreased (-0.03%)',
-            target_url: 'https://coveralls.io/builds/123',
-          }],
-        }
+        return [{
+          context: 'coverage/coveralls',
+          state: 'failure',
+          description: 'Coverage decreased (-0.03%)',
+          target_url: 'https://coveralls.io/builds/123',
+        }]
       }
       throw new Error(`Unexpected: ${cmd}`)
     }
@@ -125,20 +118,18 @@ describe('listChecks — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return {
-          check_runs: [{
-            name: 'Build',
-            status: 'in_progress',
-            conclusion: null,
-            output: {},
-            started_at: '2026-01-01T10:00:00Z',
-            completed_at: null,
-            html_url: 'https://github.com/acme/app/actions/runs/2',
-          }],
-        }
+        return [{
+          name: 'Build',
+          status: 'in_progress',
+          conclusion: null,
+          output: {},
+          started_at: '2026-01-01T10:00:00Z',
+          completed_at: null,
+          html_url: 'https://github.com/acme/app/actions/runs/2',
+        }]
       }
       if (cmd.includes('/status')) {
-        return { statuses: [] }
+        return []
       }
       throw new Error(`Unexpected: ${cmd}`)
     }
@@ -159,10 +150,10 @@ describe('listChecks — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return { check_runs: [] }
+        return []
       }
       if (cmd.includes('/status')) {
-        return { statuses: [] }
+        return []
       }
       throw new Error(`Unexpected: ${cmd}`)
     }
@@ -176,20 +167,18 @@ describe('listChecks — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return {
-          check_runs: [{
-            name: 'Lint',
-            status: 'completed',
-            conclusion: 'failure',
-            output: { title: null, summary: 'ESLint found 3 errors in 2 files' },
-            started_at: '2026-01-01T10:00:00Z',
-            completed_at: '2026-01-01T10:00:05Z',
-            html_url: null,
-          }],
-        }
+        return [{
+          name: 'Lint',
+          status: 'completed',
+          conclusion: 'failure',
+          output: { title: null, summary: 'ESLint found 3 errors in 2 files' },
+          started_at: '2026-01-01T10:00:00Z',
+          completed_at: '2026-01-01T10:00:05Z',
+          html_url: null,
+        }]
       }
       if (cmd.includes('/status')) {
-        return { statuses: [] }
+        return []
       }
       throw new Error(`Unexpected: ${cmd}`)
     }
@@ -366,15 +355,13 @@ describe('fetchCheckLog — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return {
-          check_runs: [{
+        return [{
             name: 'Test Suite',
             output: { title: 'failed' },
             html_url: 'https://github.com/acme/app/actions/runs/1/job/99',
-          }],
-        }
+          }]
       }
-      return { statuses: [] }
+      return []
     }
     _deps.execText = (...argv) => {
       const cmd = argv.flat().join(' ')
@@ -394,16 +381,14 @@ describe('fetchCheckLog — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return {
-          check_runs: [{
+        return [{
             name: 'CodeRabbit',
             output: { title: 'review' },
             html_url: 'https://github.com/apps/coderabbitai',
             details_url: 'https://coderabbit.ai/review/1',
-          }],
-        }
+          }]
       }
-      return { statuses: [] }
+      return []
     }
     _deps.execText = () => assert.fail('must not fetch logs for an external check')
 
@@ -416,9 +401,9 @@ describe('fetchCheckLog — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return { check_runs: [] }
+        return []
       }
-      return { statuses: [{ context: 'coverage', description: 'ok', target_url: 'https://cov/1' }] }
+      return [{ context: 'coverage', description: 'ok', target_url: 'https://cov/1' }]
     }
 
     const result = fetchCheckLog('coverage', {})
@@ -430,14 +415,12 @@ describe('fetchCheckLog — GitHub', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
       if (cmd.includes('check-runs')) {
-        return {
-          check_runs: [
+        return [
             { name: 'build', output: {}, html_url: 'https://github.com/acme/app/actions/runs/1/job/1' },
             { name: 'build', output: {}, html_url: 'https://github.com/acme/app/actions/runs/1/job/2' },
-          ],
-        }
+          ]
       }
-      return { statuses: [] }
+      return []
     }
 
     assert.throws(() => fetchCheckLog('build', {}), (err) => {
@@ -450,7 +433,7 @@ describe('fetchCheckLog — GitHub', () => {
   it('throws when no check matches the name', () => {
     _deps.execJSON = (...argv) => {
       const cmd = argv.flat().join(' ')
-      return cmd.includes('check-runs') ? { check_runs: [] } : { statuses: [] }
+      return cmd.includes('check-runs') ? [] : []
     }
     assert.throws(() => fetchCheckLog('ghost', {}), { message: /No check named "ghost"/ })
   })
@@ -488,5 +471,46 @@ describe('fetchCheckLog — GitLab', () => {
     assert.equal(result.name, 'phpunit')
     assert.equal(result.conclusion, 'script_failure')
     assert.deepEqual(result.log.lines, ['trace line 1', 'trace line 2'])
+  })
+})
+
+describe('listChecks — GitHub pagination', () => {
+  let original
+
+  beforeEach(() => {
+    original = { ...(_deps) }
+    _deps.detect = () => GITHUB_DETECT
+    _deps.findPR = () => PR
+  })
+
+  afterEach(() => {
+    Object.assign(_deps, original)
+  })
+
+  it('requests every page and unwraps each page to its array', () => {
+    const calls = []
+    _deps.execJSON = (file, args) => {
+      calls.push(args)
+      return []
+    }
+
+    listChecks()
+
+    assert.deepEqual(calls, [
+      ['api', 'repos/acme/app/commits/abc123/check-runs?per_page=100', '--paginate', '--jq', '.check_runs'],
+      ['api', 'repos/acme/app/commits/abc123/status?per_page=100', '--paginate', '--jq', '.statuses'],
+    ])
+  })
+
+  it('merges check runs printed as one array per page', () => {
+    const page = (from, to) => JSON.stringify(
+      Array.from({ length: to - from }, (_, i) => ({ name: `job-${from + i}`, status: 'completed', conclusion: 'success' }))
+    )
+    const stdout = page(0, 100) + '\n' + page(100, 130) + '\n'
+    _deps.execJSON = (file, args) => (args.includes('.check_runs')
+      ? realExecJSON(process.execPath, ['-e', `process.stdout.write(${JSON.stringify(stdout)})`])
+      : [])
+
+    assert.equal(listChecks().length, 130)
   })
 })
