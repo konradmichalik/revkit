@@ -40,7 +40,7 @@ fields (a new optional key) do not bump it. Consumers should read
 
 - **0**: success. Parse stdout as JSON (top level is always an object with
   `schemaVersion`).
-- **1**: error. A human-readable message is on stderr, prefixed `revkit:`.
+- **1**: error, including an unknown flag or a flag without a value. A human-readable message is on stderr, prefixed `revkit:`.
   Do not parse stdout.
 - **2**: disambiguation required. A branch with multiple open PRs/MRs, or an
   ambiguous `checks --log` name. stdout is JSON:

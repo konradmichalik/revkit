@@ -8,18 +8,19 @@ import { status } from '../src/status.js'
 import { listChecks, fetchCheckLog, MultipleChecksError } from '../src/checks.js'
 import { rerequest } from '../src/rerequest.js'
 import { whoami } from '../src/whoami.js'
-import { parseFlag, parseFlagAll, parseTarget, positional } from '../src/args.js'
+import { COMMANDS, parseCommand, targetOptions } from '../src/args.js'
 
 const [command, ...args] = process.argv.slice(2)
 
 try {
-  const base = parseTarget(args)
-  const pr = parseFlag(args, '--pr')
-  const options = { ...base, ...(pr ? { number: pr } : {}) }
+  const { values, positionals } = Object.hasOwn(COMMANDS, command)
+    ? parseCommand(command, args)
+    : { values: {}, positionals: [] }
+  const options = targetOptions(values)
 
   switch (command) {
     case 'detect':
-      json(detect(base))
+      json(detect(options))
       break
 
     case 'pr':
@@ -27,33 +28,31 @@ try {
       break
 
     case 'comments': {
-      const unresolved = args.includes('--unresolved')
-      const context = args.includes('--context')
-      const withReplies = args.includes('--with-replies')
-      const authors = parseFlagAll(args, '--author')
-      const file = parseFlag(args, '--file')
-      const since = parseFlag(args, '--since')
-      json(listComments({ ...options, unresolved, context, withReplies, authors, file, since }))
+      json(listComments({
+        ...options,
+        unresolved: values.unresolved ?? false,
+        context: values.context ?? false,
+        withReplies: values['with-replies'] ?? false,
+        authors: values.author ?? [],
+        file: values.file ?? null,
+        since: values.since ?? null,
+      }))
       break
     }
 
     case 'reply': {
-      const doResolve = args.includes('--resolve')
-      // --resolve is a boolean flag for this command; strip it before the body
-      // is assembled so it is never mistaken for reply text.
-      const replyArgs = doResolve ? args.filter((a) => a !== '--resolve') : args
-      const [discussionId, ...bodyParts] = positional(replyArgs)
+      const [discussionId, ...bodyParts] = positionals
       const body = bodyParts.join(' ')
       if (!discussionId || !body) {
         error('Usage: revkit reply <discussion-id> <body> [--resolve] [--pr <n>] [--repo <owner/repo>] [--remote <name>]')
       }
-      json(doResolve ? replyAndResolve(discussionId, body, options) : reply(discussionId, body, options))
+      json(values.resolve ? replyAndResolve(discussionId, body, options) : reply(discussionId, body, options))
       break
     }
 
     case 'resolve': {
-      const [discussionId] = positional(args)
-      if (!discussionId) {
+      const [discussionId, ...extra] = positionals
+      if (!discussionId || extra.length) {
         error('Usage: revkit resolve <discussion-id> [--pr <n>] [--repo <owner/repo>] [--remote <name>]')
       }
       json(resolve(discussionId, options))
@@ -61,24 +60,27 @@ try {
     }
 
     case 'checks': {
-      const logName = parseFlag(args, '--log')
-      if (logName) {
-        const tailArg = parseFlag(args, '--tail')
-        const tail = tailArg === null ? undefined : Number(tailArg)
-        if (tail !== undefined && (!Number.isInteger(tail) || tail <= 0)) {
-          error('--tail must be a positive integer')
+      if (!values.log) {
+        if (values.tail !== undefined || values.raw) {
+          error('--tail and --raw require --log <name>')
         }
-        json(fetchCheckLog(logName, { ...options, tail, raw: args.includes('--raw') }))
+        const checks = listChecks(options)
+        json(values.failed ? checks.filter((c) => c.state === 'failure') : checks)
         break
       }
-      const failed = args.includes('--failed')
-      const checks = listChecks(options)
-      json(failed ? checks.filter((c) => c.state === 'failure') : checks)
+      if (values.failed) {
+        error('--failed cannot be combined with --log')
+      }
+      const tail = values.tail === undefined ? undefined : Number(values.tail)
+      if (tail !== undefined && (!Number.isInteger(tail) || tail <= 0)) {
+        error('--tail must be a positive integer')
+      }
+      json(fetchCheckLog(values.log, { ...options, tail, raw: values.raw ?? false }))
       break
     }
 
     case 'rerequest': {
-      const reviewers = parseFlagAll(args, '--reviewer')
+      const reviewers = values.reviewer ?? []
       if (reviewers.length === 0) {
         error('Usage: revkit rerequest --reviewer <name> [--reviewer <name> ...] [--pr <n>]')
       }
@@ -131,6 +133,7 @@ Usage:
   revkit comments [--unresolved] [--context] [--with-replies] [--author <name>] [--file <path>] [--since <iso>] [--pr <n>]
                                       List review comments (--context adds diffHunk; --with-replies adds the reply chain; filters AND-combined)
   revkit reply <discussion-id> <body> [--resolve] [--pr <n>]  Reply to a review thread (--resolve: also resolve it)
+                                      A body starting with "-" goes after "--": revkit reply <id> -- "--flag is wrong"
   revkit resolve <discussion-id> [--pr <n>]      Resolve a review thread
   revkit checks [--failed] [--pr <n>]  List CI/CD check runs per job
   revkit checks --log <name> [--tail <n>] [--raw] [--pr <n>]  Fetch a check's failure log (bounded)
@@ -144,6 +147,8 @@ Target repository (available on all subcommands, highest precedence first):
   --remote <name>                     Resolve target from this git remote's URL
   (env: REVKIT_REPO, REVKIT_REMOTE)   Same overrides via environment
   Default: origin remote
+
+Unknown flags and flags without a value exit 1.
 
 Fork PR example (PR lives on upstream, origin is your fork):
   revkit status --remote upstream --pr 42

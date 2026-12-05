@@ -1,47 +1,67 @@
-export const VALUE_FLAGS = ['--pr', '--repo', '--remote']
+import { parseArgs } from 'node:util'
 
-export function parseFlag(args, flag) {
-  const idx = args.indexOf(flag)
-  if (idx === -1) {
-    return null
-  }
-  return args[idx + 1] || null
+const TARGET = {
+  repo: { type: 'string' },
+  remote: { type: 'string' },
 }
 
-// Collect every value for a repeatable flag, e.g. --author a --author b -> ['a','b'].
-// A trailing flag with no value is ignored.
-export function parseFlagAll(args, flag) {
-  const values = []
-  for (let i = 0; i < args.length; i++) {
-    if (
-      args[i] === flag &&
-      args[i + 1] !== undefined &&
-      !args[i + 1].startsWith('--')
-    ) {
-      values.push(args[i + 1])
-    }
-  }
-  return values
+const PR = { pr: { type: 'string' } }
+
+// The complete flag surface per subcommand. Anything not listed here is
+// rejected, so a typo like --unresolvd fails loudly instead of silently
+// returning the unfiltered result. test/skill.test.js reads this table to keep
+// SKILL.md in sync.
+export const COMMANDS = {
+  detect: { options: { ...TARGET } },
+  pr: { options: { ...TARGET, ...PR } },
+  comments: {
+    options: {
+      ...TARGET,
+      ...PR,
+      unresolved: { type: 'boolean' },
+      context: { type: 'boolean' },
+      'with-replies': { type: 'boolean' },
+      author: { type: 'string', multiple: true },
+      file: { type: 'string' },
+      since: { type: 'string' },
+    },
+  },
+  reply: { options: { ...TARGET, ...PR, resolve: { type: 'boolean' } }, positionals: true },
+  resolve: { options: { ...TARGET, ...PR }, positionals: true },
+  checks: {
+    options: {
+      ...TARGET,
+      ...PR,
+      failed: { type: 'boolean' },
+      log: { type: 'string' },
+      tail: { type: 'string' },
+      raw: { type: 'boolean' },
+    },
+  },
+  rerequest: { options: { ...TARGET, ...PR, reviewer: { type: 'string', multiple: true } } },
+  status: { options: { ...TARGET, ...PR } },
+  whoami: { options: { ...TARGET } },
 }
 
-export function parseTarget(args) {
-  const repo = parseFlag(args, '--repo')
-  const remote = parseFlag(args, '--remote')
-  return { ...(repo ? { repo } : {}), ...(remote ? { remote } : {}) }
+// Parse argv for one subcommand. Throws on unknown flags, missing values and
+// unexpected positionals. A positional that starts with "-" (e.g. a reply body)
+// goes after a "--" separator.
+export function parseCommand(command, args) {
+  const spec = COMMANDS[command]
+  const { values, positionals } = parseArgs({
+    args,
+    options: spec.options,
+    allowPositionals: spec.positionals === true,
+    strict: true,
+  })
+  return { values, positionals }
 }
 
-// Positional args = everything that is not a known value-flag or its value.
-// Boolean flags (--unresolved, --failed) are consumed by the caller via
-// args.includes(), so they never reach reply/resolve bodies. Tokens that merely
-// start with -- (e.g. a reply body "--repo is the flag") are preserved.
-export function positional(args) {
-  const result = []
-  for (let i = 0; i < args.length; i++) {
-    if (VALUE_FLAGS.includes(args[i])) {
-      i++
-      continue
-    }
-    result.push(args[i])
+// --repo / --remote / --pr as the options object every module accepts.
+export function targetOptions(values) {
+  return {
+    ...(values.repo ? { repo: values.repo } : {}),
+    ...(values.remote ? { remote: values.remote } : {}),
+    ...(values.pr ? { number: values.pr } : {}),
   }
-  return result
 }

@@ -84,6 +84,10 @@ Flag notes:
   mutated (exit 1). If the reply succeeds but the resolve fails, it still exits 0
   with `resolved: false` and a stderr warning — retry `resolve <discussion-id>`
   alone, not the whole command (which would post a duplicate reply).
+- Flags are strict: an unknown or misplaced flag (e.g. `--unresolvd`, `--tail`
+  without `--log`) exits 1 instead of being ignored. A reply body that starts
+  with `-` goes after a `--` separator:
+  `revkit reply <discussion-id> --resolve -- "--force is not needed here"`.
 - `checks --log <name>` returns a bounded, cleaned failure log (`--tail` defaults
   to 100 lines; `--raw` keeps ANSI + timestamps). GitHub external checks and
   commit statuses expose no log and return `log: null` with the external URL.
