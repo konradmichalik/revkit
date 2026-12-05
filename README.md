@@ -27,7 +27,7 @@ npm install -g @konradmichalik/revkit
 ```
 
 > [!IMPORTANT]
-> Requires [`gh`](https://cli.github.com/) (GitHub) or [`glab`](https://gitlab.com/gitlab-org/cli) (GitLab), installed and authenticated. Node >= 20.
+> Requires [`gh`](https://cli.github.com/) (GitHub) or [`glab`](https://gitlab.com/gitlab-org/cli) (GitLab), installed and authenticated. Node >= 22.
 
 ## 🚀 Quick start
 

@@ -4,7 +4,7 @@
 
 revkit is a Node.js CLI that abstracts Git platform operations (GitHub and GitLab) into structured JSON output. It replaces inline API logic in agent commands (review, PR, comment workflows) with deterministic CLI calls, so an agent only spends tokens on evaluation and user interaction.
 
-- Node `>=20`, ESM (`"type": "module"`), published as `@konradmichalik/revkit`
+- Node `>=22`, ESM (`"type": "module"`), published as `@konradmichalik/revkit`
 - Zero runtime dependencies: pure Node.js (`node:child_process`, `node:test`, `node:assert`)
 - Wraps the `gh` and `glab` CLIs. They handle authentication and pagination, revkit manages no credentials
 - GitHub is tested live, GitLab integration is less exercised
@@ -61,4 +61,4 @@ ESLint flat config in `eslint.config.js`: `eqeqeq`, `curly: all`, `prefer-const`
 - Commit format: `<type>: <description>` with `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`. One commit per logical change
 - No co-author trailers
 - Open pull requests against `main`. Tests and ESLint must pass before merge
-- Releases are published to npm by `release.yml` when a tag is pushed
+- Releases are published to npm by `release.yml` when a tag is pushed, after tests (Node 22 and 24) and ESLint pass again
