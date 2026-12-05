@@ -10,6 +10,10 @@ Filters narrow the payload before it reaches the caller; the two flags below add
 fields to each entry. Both are off by default so existing output, and its token
 cost, stays unchanged unless requested.
 
+On GitLab, plain MR comments that cannot be resolved (`resolvable: false`) are
+listed with `resolved: true`, so `--unresolved` and `revkit status` only count
+threads that can actually be resolved.
+
 ## Filters
 
 | Flag | Meaning |

@@ -124,28 +124,65 @@ function listGitLabChecks(ctx, pr) {
   }))
 }
 
-// Jobs of the MR's latest pipeline, or [] when the MR has no pipeline yet.
-function fetchLatestGitLabJobs(ctx, pr) {
+// The MR's latest pipeline, or null when it has none yet.
+function latestGitLabPipeline(ctx, pr) {
   const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
   const pipelines = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`))
-  if (!pipelines.length) {
+  return pipelines[0] || null
+}
+
+// Jobs of the MR's latest pipeline, or [] when the MR has no pipeline yet.
+function fetchLatestGitLabJobs(ctx, pr) {
+  const pipeline = latestGitLabPipeline(ctx, pr)
+  if (!pipeline) {
     return []
   }
-  return _deps.execJSON('glab', glabPaginated(`projects/${projectId}/pipelines/${pipelines[0].id}/jobs`))
+  const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
+  return _deps.execJSON('glab', glabPaginated(`projects/${projectId}/pipelines/${pipeline.id}/jobs`))
+}
+
+// Job and pipeline statuses share one vocabulary. Anything not known to have
+// finished counts as pending, so a new or unlisted status can never read as
+// success. A pipeline in `manual` waits on a blocking manual job.
+const GITLAB_STATES = {
+  success: 'success',
+  skipped: 'success',
+  failed: 'failure',
+  canceled: 'failure',
 }
 
 function mapGitLabState(status) {
-  const map = {
-    success: 'success',
-    failed: 'failure',
-    canceled: 'failure',
-    skipped: 'success',
-    running: 'pending',
-    pending: 'pending',
-    created: 'pending',
-    manual: 'pending',
+  return GITLAB_STATES[status] || 'pending'
+}
+
+// ── Pipeline summary (`status`) ────────────────────────────────────────────
+
+// Overall pipeline state for `status`. GitHub has no single pipeline object, so
+// the state is derived from the checks. GitLab already computes the pipeline
+// status — including allow_failure and non-blocking manual jobs — so use it.
+export function pipelineState(options = {}) {
+  const ctx = _deps.detect(options)
+  const pr = _deps.findPR(options)
+
+  if (ctx.platform === 'github') {
+    return summarizeChecks(listGitHubChecks(ctx, pr), `${pr.url}/checks`)
   }
-  return map[status] || status
+
+  const pipeline = latestGitLabPipeline(ctx, pr)
+  if (!pipeline) {
+    return { state: 'none', url: null }
+  }
+  return { state: mapGitLabState(pipeline.status), url: pipeline.web_url || `${pr.url}/pipelines` }
+}
+
+function summarizeChecks(checks, url) {
+  if (checks.length === 0) {
+    return { state: 'none', url: null }
+  }
+  const state = checks.some((c) => c.state === 'failure')
+    ? 'failure'
+    : checks.some((c) => c.state === 'pending') ? 'pending' : 'success'
+  return { state, url }
 }
 
 // ── Log fetching (`checks --log <name>`) ───────────────────────────────────

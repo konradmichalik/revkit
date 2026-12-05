@@ -1,7 +1,7 @@
 import { describe, it, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { execJSON as realExecJSON } from '../src/exec.js'
-import { listChecks, fetchCheckLog, processLog, parseActionsJobId, MultipleChecksError, _deps } from '../src/checks.js'
+import { listChecks, fetchCheckLog, pipelineState, processLog, parseActionsJobId, MultipleChecksError, _deps } from '../src/checks.js'
 
 const GITHUB_DETECT = { platform: 'github', owner: 'acme', repo: 'app', branch: 'feat/x' }
 const GITLAB_DETECT = { platform: 'gitlab', owner: 'group/sub', repo: 'project', branch: 'feat/x' }
@@ -561,5 +561,90 @@ describe('listChecks — GitHub state mapping', () => {
       [{ context: 'ci/ext', state: 'success', description: 'All good', target_url: 'https://ext/1' }]
     )
     assert.equal(listChecks()[0].conclusion, 'All good')
+  })
+})
+
+describe('GitLab job and pipeline state', () => {
+  let original
+
+  beforeEach(() => {
+    original = { ...(_deps) }
+    _deps.detect = () => GITLAB_DETECT
+    _deps.findPR = () => ({ number: 7, url: 'https://gitlab.com/group/sub/project/-/merge_requests/7' })
+  })
+
+  afterEach(() => {
+    Object.assign(_deps, original)
+  })
+
+  const gitlab = ({ pipeline, jobs = [] }) => {
+    _deps.execJSON = (file, args) => {
+      const endpoint = args[1]
+      if (endpoint.includes('/merge_requests/7/pipelines')) {
+        return pipeline ? [pipeline] : []
+      }
+      if (endpoint.includes('/jobs')) {
+        return jobs
+      }
+      throw new Error(`Unexpected: ${endpoint}`)
+    }
+  }
+
+  it('maps unknown job statuses to pending, never success', () => {
+    gitlab({
+      pipeline: { id: 1, status: 'running' },
+      jobs: ['waiting_for_resource', 'preparing', 'scheduled', 'canceling', 'manual'].map((status) => ({ name: status, status })),
+    })
+    assert.ok(listChecks().every((c) => c.state === 'pending'))
+  })
+
+  it('uses the pipeline status, so allowed failures and non-blocking manual jobs do not block', () => {
+    gitlab({
+      pipeline: { id: 1, status: 'success', web_url: 'https://gitlab.com/group/sub/project/-/pipelines/1' },
+      jobs: [
+        { name: 'lint', status: 'failed', allow_failure: true },
+        { name: 'deploy', status: 'manual' },
+      ],
+    })
+    assert.deepEqual(pipelineState(), { state: 'success', url: 'https://gitlab.com/group/sub/project/-/pipelines/1' })
+  })
+
+  it('reports an unknown pipeline status as pending', () => {
+    gitlab({ pipeline: { id: 1, status: 'waiting_for_resource' } })
+    assert.equal(pipelineState().state, 'pending')
+  })
+
+  it('falls back to the MR pipelines tab when the pipeline has no web_url', () => {
+    gitlab({ pipeline: { id: 1, status: 'failed' } })
+    assert.deepEqual(pipelineState(), {
+      state: 'failure',
+      url: 'https://gitlab.com/group/sub/project/-/merge_requests/7/pipelines',
+    })
+  })
+
+  it('returns none without a pipeline', () => {
+    gitlab({ pipeline: null })
+    assert.deepEqual(pipelineState(), { state: 'none', url: null })
+  })
+})
+
+describe('GitHub pipeline state', () => {
+  let original
+
+  beforeEach(() => {
+    original = { ...(_deps) }
+    _deps.detect = () => GITHUB_DETECT
+    _deps.findPR = () => PR
+  })
+
+  afterEach(() => {
+    Object.assign(_deps, original)
+  })
+
+  it('derives the state from the checks and links the checks tab', () => {
+    _deps.execJSON = (file, args) => (args.includes('.check_runs')
+      ? [{ name: 'a', status: 'completed', conclusion: 'success' }, { name: 'b', status: 'queued' }]
+      : [])
+    assert.deepEqual(pipelineState(), { state: 'pending', url: 'https://example.com/pr/42/checks' })
   })
 })
