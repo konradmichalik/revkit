@@ -55,7 +55,8 @@ describe('findGitLabMR', () => {
 
   it('with --pr: fetches MR directly via REST API', () => {
     const calls = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       calls.push(cmd)
       return MR_API_RESPONSE(674)
     }
@@ -70,7 +71,8 @@ describe('findGitLabMR', () => {
 
   it('without --pr, 1 MR: auto-selects the single MR', () => {
     const calls = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       calls.push(cmd)
       if (cmd.includes('source_branch=')) { return [MR_LIST_ITEM(675, 'stage')] }
       if (cmd.includes('merge_requests/675')) { return MR_API_RESPONSE(675) }
@@ -103,7 +105,8 @@ describe('findGitLabMR', () => {
   })
 
   it('without --pr, 0 MRs: falls through to glab mr view', () => {
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       if (cmd.includes('source_branch=')) { return [] }
       if (cmd.includes('glab mr view')) { return MR_API_RESPONSE(999) }
       throw new Error(`Unexpected cmd: ${cmd}`)
@@ -115,20 +118,22 @@ describe('findGitLabMR', () => {
 
   it('requests all pages of the branch MR list', () => {
     const calls = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       calls.push(cmd)
       return cmd.includes('source_branch=') ? [MR_LIST_ITEM(1, 'main')] : MR_API_RESPONSE(1)
     }
 
     findPR()
 
-    assert.match(calls[0], /&per_page=100" --paginate$/)
+    assert.match(calls[0], /&per_page=100 --paginate$/)
   })
 
   it('encodes branch name with special characters', () => {
     _deps.detect = () => ({ ...GITLAB_DETECT, branch: 'feat/foo&bar' })
     const calls = []
-    _deps.execJSON = (cmd) => {
+    _deps.execJSON = (...argv) => {
+      const cmd = argv.flat().join(' ')
       calls.push(cmd)
       if (cmd.includes('source_branch=')) {
         assert.ok(cmd.includes('feat%2Ffoo%26bar'), 'branch should be URL-encoded')
@@ -138,5 +143,21 @@ describe('findGitLabMR', () => {
     }
 
     findPR()
+  })
+})
+
+describe('findPR --pr validation', () => {
+  it('rejects a non-numeric PR number before any CLI call', () => {
+    const originalDetect = _deps.detect
+    const originalExecJSON = _deps.execJSON
+    _deps.detect = () => assert.fail('must validate before detecting the platform')
+    _deps.execJSON = () => assert.fail('must not call the CLI')
+    try {
+      assert.throws(() => findPR({ number: '7; touch /tmp/x' }), /Invalid --pr value/)
+      assert.throws(() => findPR({ number: '0' }), /Invalid --pr value/)
+    } finally {
+      _deps.detect = originalDetect
+      _deps.execJSON = originalExecJSON
+    }
   })
 })

@@ -1,64 +1,72 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { execText, execJSON, glabPaginated } from '../src/exec.js'
+
+// Run a tiny node program that writes `out` to stdout — portable, no shell.
+const print = (out) => [process.execPath, ['-e', `process.stdout.write(${JSON.stringify(out)})`]]
 
 describe('execText', () => {
   it('returns trimmed stdout', () => {
-    const result = execText('echo "hello world"')
-    assert.equal(result, 'hello world')
+    assert.equal(execText(...print('hello world\n')), 'hello world')
   })
 
-  it('throws on failed command', () => {
+  it('throws on failed command and keeps the error code', () => {
     assert.throws(
       () => execText('command_that_does_not_exist_xyz'),
-      /Error/
+      (err) => err.code === 'ENOENT'
     )
+  })
+
+  it('passes arguments verbatim without a shell', () => {
+    const marker = join(mkdtempSync(join(tmpdir(), 'revkit-')), 'pwned')
+    const payload = `x; touch ${marker}; $(touch ${marker}) \`touch ${marker}\` ' "`
+    const echoed = execText(process.execPath, ['-e', 'process.stdout.write(process.argv[1])', payload])
+
+    assert.equal(echoed, payload)
+    assert.equal(existsSync(marker), false)
   })
 })
 
 describe('execJSON', () => {
   it('parses JSON output', () => {
-    const result = execJSON('echo \'{"key": "value"}\'')
-    assert.deepEqual(result, { key: 'value' })
+    assert.deepEqual(execJSON(...print('{"key": "value"}')), { key: 'value' })
   })
 
   it('throws on invalid JSON', () => {
-    assert.throws(
-      () => execJSON('echo "not json"'),
-      /Expected JSON/
-    )
+    assert.throws(() => execJSON(...print('not json')), /Expected JSON/)
   })
 
   it('merges concatenated JSON arrays printed one per page', () => {
-    const result = execJSON('echo \'[{"id":1},{"id":2}]\' && echo \'[{"id":3}]\'')
-    assert.deepEqual(result, [{ id: 1 }, { id: 2 }, { id: 3 }])
+    assert.deepEqual(execJSON(...print('[{"id":1},{"id":2}]\n[{"id":3}]\n')), [{ id: 1 }, { id: 2 }, { id: 3 }])
   })
 
   it('merges pages when brackets appear inside strings', () => {
-    const result = execJSON('printf \'[{"body":"a ][ b"}][{"body":"\\\\"]["}]\'')
-    assert.deepEqual(result, [{ body: 'a ][ b' }, { body: '"][' }])
+    assert.deepEqual(
+      execJSON(...print('[{"body":"a ][ b"}][{"body":"\\"]["}]')),
+      [{ body: 'a ][ b' }, { body: '"][' }]
+    )
   })
 
   it('throws when concatenated values are not all arrays', () => {
-    assert.throws(
-      () => execJSON('echo \'{"a":1}{"b":2}\''),
-      /Expected JSON/
-    )
+    assert.throws(() => execJSON(...print('{"a":1}{"b":2}')), /Expected JSON/)
   })
 })
 
 describe('glabPaginated', () => {
-  it('quotes the endpoint and appends the page size with ?', () => {
-    assert.equal(
+  it('appends the page size with ?', () => {
+    assert.deepEqual(
       glabPaginated('projects/1/merge_requests/2/discussions'),
-      'glab api "projects/1/merge_requests/2/discussions?per_page=100" --paginate'
+      ['api', 'projects/1/merge_requests/2/discussions?per_page=100', '--paginate']
     )
   })
 
   it('appends the page size with & when the endpoint has a query', () => {
-    assert.equal(
+    assert.deepEqual(
       glabPaginated('projects/1/merge_requests?source_branch=a&state=opened'),
-      'glab api "projects/1/merge_requests?source_branch=a&state=opened&per_page=100" --paginate'
+      ['api', 'projects/1/merge_requests?source_branch=a&state=opened&per_page=100', '--paginate']
     )
   })
 })

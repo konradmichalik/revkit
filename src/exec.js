@@ -1,20 +1,9 @@
-import { execSync, execFileSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 
-export function execText(cmd, options = {}) {
-  try {
-    return execSync(cmd, {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-      ...options,
-    }).trim()
-  } catch (err) {
-    const stderr = err.stderr?.trim() || err.message
-    throw new Error(stderr)
-  }
-}
-
-// Argv-based variant — no shell, so arguments cannot inject metacharacters
-export function execFileText(file, args, options = {}) {
+// Every subprocess is spawned without a shell: arguments are passed as argv, so
+// user-supplied values (PR numbers, discussion ids, reply bodies) can never be
+// interpreted as shell syntax.
+export function execText(file, args = [], options = {}) {
   try {
     return execFileSync(file, args, {
       encoding: 'utf-8',
@@ -22,8 +11,9 @@ export function execFileText(file, args, options = {}) {
       ...options,
     }).trim()
   } catch (err) {
-    const stderr = err.stderr?.toString().trim() || err.message
-    throw new Error(stderr)
+    const wrapped = new Error(err.stderr?.toString().trim() || err.message)
+    wrapped.code = err.code
+    throw wrapped
   }
 }
 
@@ -80,17 +70,17 @@ function parseJSON(text) {
   }
 }
 
-// The endpoint is quoted because `&` and `?` are shell metacharacters
+// glab api arguments for a fully paginated list endpoint
 export function glabPaginated(endpoint) {
   const separator = endpoint.includes('?') ? '&' : '?'
-  return `glab api "${endpoint}${separator}per_page=100" --paginate`
+  return ['api', `${endpoint}${separator}per_page=100`, '--paginate']
 }
 
-export function execJSON(cmd, options = {}) {
-  const text = execText(cmd, options)
+export function execJSON(file, args = [], options = {}) {
+  const text = execText(file, args, options)
   try {
     return parseJSON(text)
   } catch {
-    throw new Error(`Expected JSON from: ${cmd}\nGot: ${text.slice(0, 200)}`)
+    throw new Error(`Expected JSON from: ${[file, ...args].join(' ')}\nGot: ${text.slice(0, 200)}`)
   }
 }

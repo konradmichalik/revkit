@@ -40,9 +40,7 @@ function listGitHubChecks(ctx, pr) {
 }
 
 function fetchCheckRuns(owner, repo, sha) {
-  const result = _deps.execJSON(
-    `gh api repos/${owner}/${repo}/commits/${sha}/check-runs --paginate`
-  )
+  const result = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/check-runs`, '--paginate'])
 
   if (!result.check_runs || result.check_runs.length === 0) {
     return []
@@ -58,9 +56,7 @@ function fetchCheckRuns(owner, repo, sha) {
 }
 
 function fetchCommitStatuses(owner, repo, sha) {
-  const result = _deps.execJSON(
-    `gh api repos/${owner}/${repo}/commits/${sha}/status`
-  )
+  const result = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/status`])
 
   if (!result.statuses || result.statuses.length === 0) {
     return []
@@ -116,18 +112,14 @@ function mapGitHubStatusState(state) {
 function listGitLabChecks(ctx, pr) {
   const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
 
-  const pipelines = _deps.execJSON(
-    glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`)
-  )
+  const pipelines = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`))
 
   if (!pipelines.length) {
     return []
   }
 
   const latest = pipelines[0]
-  const jobs = _deps.execJSON(
-    glabPaginated(`projects/${projectId}/pipelines/${latest.id}/jobs`)
-  )
+  const jobs = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/pipelines/${latest.id}/jobs`))
 
   return jobs.map((job) => ({
     name: job.name,
@@ -181,9 +173,7 @@ function githubCheckLog(ctx, pr, name, { tail, raw }) {
     return { name: target.name, conclusion: target.conclusion, url: target.url, log: null }
   }
 
-  const text = _deps.execText(
-    `gh api repos/${ctx.owner}/${ctx.repo}/actions/jobs/${target.jobId}/logs`
-  )
+  const text = _deps.execText('gh', ['api', `repos/${ctx.owner}/${ctx.repo}/actions/jobs/${target.jobId}/logs`])
 
   return {
     name: target.name,
@@ -196,13 +186,9 @@ function githubCheckLog(ctx, pr, name, { tail, raw }) {
 // Build the set of named log targets from Actions check-runs (which carry a job
 // id in their html_url) and commit statuses (external, never have logs).
 function githubLogTargets(owner, repo, sha) {
-  const runs = _deps.execJSON(
-    `gh api repos/${owner}/${repo}/commits/${sha}/check-runs --paginate`
-  ).check_runs || []
+  const runs = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/check-runs`, '--paginate']).check_runs || []
 
-  const statuses = _deps.execJSON(
-    `gh api repos/${owner}/${repo}/commits/${sha}/status`
-  ).statuses || []
+  const statuses = _deps.execJSON('gh', ['api', `repos/${owner}/${repo}/commits/${sha}/status`]).statuses || []
 
   const targets = runs.map((run) => {
     const jobId = parseActionsJobId(run.html_url)
@@ -231,23 +217,19 @@ export function parseActionsJobId(htmlUrl) {
 function gitlabCheckLog(ctx, pr, name, { tail, raw }) {
   const projectId = encodeURIComponent(`${ctx.owner}/${ctx.repo}`)
 
-  const pipelines = _deps.execJSON(
-    glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`)
-  )
+  const pipelines = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/merge_requests/${pr.number}/pipelines`))
   if (!pipelines.length) {
     throw new Error('No pipeline found for this merge request')
   }
 
-  const jobs = _deps.execJSON(
-    glabPaginated(`projects/${projectId}/pipelines/${pipelines[0].id}/jobs`)
-  )
+  const jobs = _deps.execJSON('glab', glabPaginated(`projects/${projectId}/pipelines/${pipelines[0].id}/jobs`))
 
   const target = matchOne(
     jobs.map((j) => ({ name: j.name, id: j.id, conclusion: j.failure_reason || null, url: j.web_url || null })),
     name
   )
 
-  const text = _deps.execText(`glab api projects/${projectId}/jobs/${target.id}/trace`)
+  const text = _deps.execText('glab', ['api', `projects/${projectId}/jobs/${target.id}/trace`])
 
   return {
     name: target.name,
