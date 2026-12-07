@@ -31,7 +31,19 @@ function listBranchMRs(owner, repo, branch) {
   }))
 }
 
+// Same reasoning as detect(): several modules ask for the PR within one
+// invocation, so resolve it once per target + number.
+export const _cache = new Map()
+
 export function findPR(options = {}) {
+  const key = `${options.repo ?? ''}|${options.remote ?? ''}|${options.number ?? ''}`
+  if (!_cache.has(key)) {
+    _cache.set(key, findPRUncached(options))
+  }
+  return _cache.get(key)
+}
+
+function findPRUncached(options) {
   const number = options.number
   if (number !== undefined && number !== null && !/^[1-9]\d*$/.test(String(number))) {
     throw new Error(`Invalid --pr value (expected a positive integer): ${number}`)

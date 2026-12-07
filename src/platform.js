@@ -1,7 +1,20 @@
 import { execText } from './exec.js'
 import { resolveTarget } from './target.js'
 
+// One CLI invocation resolves the same target several times (status runs pr,
+// comments and checks). The answer cannot change within a process, so cache it.
+// Failures are not cached.
+export const _cache = new Map()
+
 export function detect(options = {}) {
+  const key = `${options.repo ?? ''}|${options.remote ?? ''}`
+  if (!_cache.has(key)) {
+    _cache.set(key, detectUncached(options))
+  }
+  return _cache.get(key)
+}
+
+function detectUncached(options) {
   const target = resolveTarget(options)
   const branch = execText('git', ['branch', '--show-current'])
   const platform = detectPlatform(target.host)
@@ -46,13 +59,16 @@ function isGlabAuthenticated(host) {
   }
 }
 
+// Only check that the CLI is installed. `auth status` would cost a network
+// round trip on every invocation; an unauthenticated CLI fails on the first
+// real API call anyway, with its own "run gh/glab auth login" message.
 function requireCLI(bin, url) {
   try {
-    execText(bin, ['auth', 'status'])
+    execText(bin, ['--version'])
   } catch (err) {
     if (err.code === 'ENOENT') {
       throw new Error(`${bin} CLI not found. Install it from ${url}`)
     }
-    throw new Error(`${bin} CLI not authenticated. Run: ${bin} auth login`)
+    throw err
   }
 }
