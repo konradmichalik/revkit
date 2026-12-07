@@ -1,5 +1,9 @@
 import { execFileSync } from 'node:child_process'
 
+// Node's default maxBuffer is 1 MiB. CI logs and large PR comment lists exceed
+// that routinely, so allow up to 64 MiB and fail with a readable message beyond.
+export const MAX_BUFFER = 64 * 1024 * 1024
+
 // Every subprocess is spawned without a shell: arguments are passed as argv, so
 // user-supplied values (PR numbers, discussion ids, reply bodies) can never be
 // interpreted as shell syntax.
@@ -8,9 +12,14 @@ export function execText(file, args = [], options = {}) {
     return execFileSync(file, args, {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
+      maxBuffer: MAX_BUFFER,
       ...options,
     }).trim()
   } catch (err) {
+    if (err.code === 'ENOBUFS') {
+      const limit = Math.round((options.maxBuffer ?? MAX_BUFFER) / 1024 / 1024)
+      throw new Error(`Output of \`${[file, ...args].join(' ').slice(0, 120)}\` exceeds ${limit} MiB`)
+    }
     const wrapped = new Error(err.stderr?.toString().trim() || err.message)
     wrapped.code = err.code
     throw wrapped
