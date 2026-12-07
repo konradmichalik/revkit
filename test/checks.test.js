@@ -514,3 +514,52 @@ describe('listChecks — GitHub pagination', () => {
     assert.equal(listChecks().length, 130)
   })
 })
+
+describe('listChecks — GitHub state mapping', () => {
+  let original
+
+  beforeEach(() => {
+    original = { ...(_deps) }
+    _deps.detect = () => GITHUB_DETECT
+    _deps.findPR = () => PR
+  })
+
+  afterEach(() => {
+    Object.assign(_deps, original)
+  })
+
+  const withRuns = (runs, statuses = []) => {
+    _deps.execJSON = (file, args) => (args.includes('.check_runs') ? runs : statuses)
+  }
+
+  it('treats a neutral conclusion as success', () => {
+    withRuns([{ name: 'lint', status: 'completed', conclusion: 'neutral' }])
+    assert.equal(listChecks()[0].state, 'success')
+  })
+
+  it('keeps the failing entry when two checks share a name', () => {
+    withRuns([
+      { name: 'build', status: 'completed', conclusion: 'success' },
+      { name: 'build', status: 'completed', conclusion: 'failure' },
+    ])
+    const result = listChecks()
+    assert.equal(result.length, 1)
+    assert.equal(result[0].state, 'failure')
+  })
+
+  it('keeps a pending duplicate over a successful one', () => {
+    withRuns([
+      { name: 'build', status: 'in_progress', conclusion: null },
+      { name: 'build', status: 'completed', conclusion: 'success' },
+    ])
+    assert.equal(listChecks()[0].state, 'pending')
+  })
+
+  it('on equal state prefers the entry with a conclusion text', () => {
+    withRuns(
+      [{ name: 'ci/ext', status: 'completed', conclusion: 'success' }],
+      [{ context: 'ci/ext', state: 'success', description: 'All good', target_url: 'https://ext/1' }]
+    )
+    assert.equal(listChecks()[0].conclusion, 'All good')
+  })
+})
