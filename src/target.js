@@ -6,12 +6,13 @@ export const _deps = {
 }
 
 // owner/repo/host/remote end up in gh/glab arguments and API paths downstream,
-// so reject anything outside a safe charset (defence in depth; no shell is used).
+// so reject anything outside a safe charset and a leading dash, which
+// could be read as an option (defence in depth; no shell is used).
 const SAFE_PATTERNS = {
-  host: /^[A-Za-z0-9.-]+$/,
-  owner: /^[A-Za-z0-9._/-]+$/,
-  repo: /^[A-Za-z0-9._-]+$/,
-  remote: /^[A-Za-z0-9._/-]+$/,
+  host: /^(?!-)[A-Za-z0-9.-]+$/,
+  owner: /^(?!-)[A-Za-z0-9._/-]+$/,
+  repo: /^(?!-)[A-Za-z0-9._-]+$/,
+  remote: /^(?!-)[A-Za-z0-9._/-]+$/,
 }
 
 function assertSafe(value, kind) {

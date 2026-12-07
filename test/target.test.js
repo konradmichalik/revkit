@@ -134,6 +134,19 @@ describe('resolveTarget precedence', () => {
     assert.throws(() => resolveTarget({ remote: 'origin; rm -rf /' }, {}), /Unsafe remote/)
   })
 
+  it('rejects a leading dash in --remote (option injection guard)', () => {
+    assert.throws(() => resolveTarget({ remote: '--all' }, {}), /Unsafe remote/)
+  })
+
+  it('rejects a leading dash in the host parsed from the remote URL', () => {
+    _deps.readRemoteUrl = () => 'git@-oProxy:owner/repo.git'
+    assert.throws(() => resolveTarget({}, {}), /Unsafe host/)
+  })
+
+  it('still accepts dot-prefixed repo names', () => {
+    assert.equal(resolveTarget({ repo: 'owner/.github' }, {}).repo, '.github')
+  })
+
   it('rejects shell metacharacters in --repo (injection guard)', () => {
     assert.throws(() => resolveTarget({ repo: 'foo/$(whoami)' }, {}), /Unsafe (owner|repo)/)
   })

@@ -32,11 +32,11 @@ function listBranchMRs(owner, repo, branch) {
 }
 
 export function findPR(options = {}) {
-  const { platform, owner, repo, branch, source } = _deps.detect(options)
   const number = options.number
   if (number !== undefined && number !== null && !/^[1-9]\d*$/.test(String(number))) {
     throw new Error(`Invalid --pr value (expected a positive integer): ${number}`)
   }
+  const { platform, owner, repo, branch, source } = _deps.detect(options)
   const overridden = source !== undefined && source !== 'default'
   // note: source is undefined only under test mocks; real detect() always sets it
 

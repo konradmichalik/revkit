@@ -150,7 +150,7 @@ describe('findPR --pr validation', () => {
   it('rejects a non-numeric PR number before any CLI call', () => {
     const originalDetect = _deps.detect
     const originalExecJSON = _deps.execJSON
-    _deps.detect = () => GITLAB_DETECT
+    _deps.detect = () => assert.fail('must validate before detecting the platform')
     _deps.execJSON = () => assert.fail('must not call the CLI')
     try {
       assert.throws(() => findPR({ number: '7; touch /tmp/x' }), /Invalid --pr value/)
