@@ -97,6 +97,13 @@ revkit reply PRRT_kwDOA1b2Cc5xYzAB "Fixed in a1b2c3d" --resolve
 
 That posts the reply, then resolves the thread in the same call.
 
+Flags are parsed strictly, so a body token that starts with `-` would be read
+as an unknown flag. Put such a body after a `--` separator; flags go before it:
+
+```bash
+revkit reply PRRT_kwDOA1b2Cc5xYzAB --resolve -- "--force is not needed here"
+```
+
 > [!NOTE]
 > On GitHub, `resolve` uses the GraphQL API (`resolveReviewThread`). The
 > `discussionId` must be a GraphQL node ID (format `PRRT_...`) as returned by
