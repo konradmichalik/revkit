@@ -24,7 +24,7 @@ The table below shows the *payload*, the fields alongside `schemaVersion` (objec
 | [`checks`](checks.md) | `items: [{ name, state, conclusion, duration, url }]` |
 | [`checks --log`](checks.md#job-logs) | `{ name, conclusion, url, log: { lines, truncated, totalLines } }` |
 | [`rerequest`](review.md#revkit-rerequest) | `{ success, reviewers: [<login>] }` |
-| [`status`](review.md#revkit-status) | `{ ready, pr, feedback: { total, resolved, unresolved }, pipeline: { state, url } }` |
+| [`status`](review.md#revkit-status) | `{ ready, pr: { number, url }, feedback: { total, resolved, unresolved }, pipeline: { state, url } }` |
 
 ## Versioning policy
 
@@ -34,10 +34,10 @@ The table below shows the *payload*, the fields alongside `schemaVersion` (objec
 
 - **0**: success. Parse stdout as JSON (top level is always an object with `schemaVersion`).
 - **1**: error, including an unknown flag or a flag without a value. A human-readable message is on stderr, prefixed `revkit:`. Do not parse stdout.
-- **2**: disambiguation required. A branch with multiple open PRs/MRs, or an ambiguous `checks --log` name. stdout is JSON:
+- **2**: disambiguation required. A branch with multiple open MRs (GitLab), or a `checks --log` name shared by several jobs. stdout is JSON:
 
   ```json
-  { "schemaVersion": 1, "error": "multiple_merge_requests", "message": "...", "candidates": [ ... ] }
+  { "schemaVersion": 1, "error": "multiple_merge_requests" | "multiple_checks", "message": "...", "candidates": [ ... ] }
   ```
 
-  Pick a candidate and re-run with `--pr <n>` (or the exact check name); do not treat this as a hard failure.
+  For MRs, pick a candidate and re-run with `--pr <n>`. Check candidates all share one name and differ only in `url`, so open the `url`; there is no flag to pick one. Do not treat this as a hard failure.

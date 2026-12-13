@@ -10,13 +10,13 @@ Work through a pull request's review feedback and CI from the command line or fr
     revkit comments --unresolved --with-replies
     ```
 
-1. Address each thread, then reply and resolve it in one call:
+1. Address each thread and push the fix, then reply and resolve the thread in one call:
 
     ```bash
     revkit reply PRRT_kwDOA1b2Cc5xYzAB "Fixed in a1b2c3d" --resolve
     ```
 
-1. Ask bot reviewers to look again after pushing the fix:
+1. On GitHub, ask reviewers who already reviewed, such as a bot, to look again:
 
     ```bash
     revkit rerequest --reviewer coderabbitai
@@ -28,7 +28,7 @@ Work through a pull request's review feedback and CI from the command line or fr
     revkit status
     ```
 
-The loop is done when `status` reports `ready: true`: every thread resolved and the pipeline green. Flags and output: [Review comments](reference/comments.md), [Review commands](reference/review.md).
+The loop is done when `status` reports `ready: true`: every thread resolved and the pipeline state `success`. Without any CI the state is `none`, and `ready` stays `false`. Flags and output: [Review comments](reference/comments.md), [Review commands](reference/review.md).
 
 ## Find out why a check failed
 
@@ -44,7 +44,7 @@ The loop is done when `status` reports `ready: true`: every thread resolved and 
     revkit checks --log "Test Suite"
     ```
 
-You get the last 100 lines, stripped of ANSI escapes and timestamps. Options: [CI checks](reference/checks.md).
+You get the last 100 lines, stripped of ANSI escapes and GitHub timestamps. External GitHub checks have no log via the API and return `log: null` with their `url`. Options: [CI checks](reference/checks.md).
 
 ## Work on a PR in a fork
 
@@ -76,5 +76,3 @@ revkit ships a [`SKILL.md`](../SKILL.md) in its npm package: a self-contained in
     ```
 
 1. For assistants without a skills mechanism, put the contents of `SKILL.md` into the system prompt or tool configuration. It is plain Markdown without Claude-specific syntax.
-
-`test/skill.test.js` fails when a subcommand or behaviour-changing flag in `bin/revkit.js` is missing from `SKILL.md`, so the file does not drift from the CLI.

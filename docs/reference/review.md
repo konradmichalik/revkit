@@ -15,8 +15,8 @@ Detects the platform, repository and branch from the git remote, without looking
 <details>
 <summary>Example output on a feature branch</summary>
 
-```text
-$ revkit detect
+```bash
+revkit detect
 ```
 
 ```json
@@ -50,19 +50,13 @@ revkit pr [--pr <n>]
 
 Finds the PR/MR for the current branch. Returns `{ schemaVersion, platform, number, title, url, state, author, headSha }`; `headSha` is the head commit, or `null` when the platform does not return one.
 
-```bash
-revkit pr
-```
-
-That's the open PR for the current branch, auto-detected: no `--pr` needed when there's exactly one candidate.
-
-If the branch has more than one open PR/MR, this exits with code 2 and a `multiple_merge_requests` candidate list on stdout instead of guessing. See [Output contract](output.md#exit-codes).
+On GitLab, if the branch has more than one open MR, this exits with code 2 and a `multiple_merge_requests` candidate list on stdout instead of guessing. See [Output contract](output.md#exit-codes).
 
 <details>
 <summary>Example output for a merged PR</summary>
 
-```text
-$ revkit pr --pr 47
+```bash
+revkit pr --pr 47
 ```
 
 ```json
@@ -88,19 +82,16 @@ revkit status [--pr <n>]
 
 Folds review feedback and pipeline state into one readiness check: `{ schemaVersion, ready, pr: { number, url }, feedback: { total, resolved, unresolved }, pipeline: { state, url } }`. `ready` is `true` only when every thread is resolved and the pipeline state is `success`.
 
+- Without a pipeline or checks, `pipeline` is `{ state: "none", url: null }` and `ready` stays `false`.
 - **GitHub**: `pipeline.state` is derived from the checks (any failure wins, then pending); `pipeline.url` points to the PR's checks tab.
 - **GitLab**: `pipeline.state` is the status GitLab computes for the MR's latest pipeline, so jobs with `allow_failure` and non-blocking manual jobs do not hold up readiness; `pipeline.url` is that pipeline. Unknown or in-progress statuses count as `pending`.
 - Plain GitLab MR comments that cannot be resolved are reported as `resolved: true`, so they never block readiness.
 
-```bash
-revkit status
-```
-
 <details>
 <summary>Example output for a PR without open threads and green checks</summary>
 
-```text
-$ revkit status --pr 47
+```bash
+revkit status --pr 47
 ```
 
 ```json

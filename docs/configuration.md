@@ -9,11 +9,11 @@ Which repository revkit talks to. Everything else is detected from the git remot
 | [`REVKIT_REPO`](#revkit_repo) | Environment variable | not set |
 | [`REVKIT_REMOTE`](#revkit_remote) | Environment variable | not set |
 
-Precedence, highest first: the flags, then the environment variables, then the `origin` remote. Flags win as a group: `--remote` alone also ignores `REVKIT_REPO`. With nothing set, revkit targets `origin`. [`revkit detect`](reference/review.md#revkit-detect) shows the resolved target and its `source`: `flag`, `env` or `default`.
+Precedence, highest first: the flags, then the environment variables, then the `origin` remote. `--repo` beats `REVKIT_REPO`, `--remote` beats `REVKIT_REMOTE`, and `--remote` also ignores `REVKIT_REPO`. With nothing set, revkit targets `origin`. [`revkit detect`](reference/review.md#revkit-detect) shows the resolved target and its `source`: `flag`, `env` or `default`.
 
 ## `--repo`
 
-Sets the target as `owner/repo` directly, without parsing a remote URL. The owner may contain slashes, for GitLab groups. Platform and host are still derived from the remote (`--remote`, `REVKIT_REMOTE` or `origin`).
+Overrides owner and repository as `owner/repo`. The owner may contain slashes, for GitLab groups. The remote URL is still read for platform and host (`--remote`, `REVKIT_REMOTE` or `origin`), so that remote must exist.
 
 ```bash
 revkit comments --unresolved --repo octocat/upstream-repo --pr 42

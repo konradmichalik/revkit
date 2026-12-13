@@ -27,7 +27,7 @@ revkit is a Node.js CLI that abstracts Git platform operations (GitHub and GitLa
 - All subcommands accept `--repo <owner/repo>` and `--remote <name>` to target a non-origin repository (for example fork PRs). Precedence: flags, then `REVKIT_REPO` and `REVKIT_REMOTE`, then `origin` (see `src/target.js`)
 - Structured JSON on stdout, human-readable errors on stderr with a `revkit:` prefix
 - Output shapes are platform-agnostic: GitHub and GitLab return the same normalized data
-- Exit codes: `0` success (parse stdout as JSON), `1` generic error (message on stderr), `2` disambiguation required (multiple MRs for one branch, JSON with `error: "multiple_merge_requests"` and `candidates` on stdout)
+- Exit codes: `0` success (parse stdout as JSON), `1` generic error (message on stderr), `2` disambiguation required (multiple MRs for one branch on GitLab, or several jobs with one `checks --log` name; JSON with `error: "multiple_merge_requests"` or `"multiple_checks"` and `candidates` on stdout)
 
 ## Development commands
 
@@ -45,7 +45,7 @@ npm test                        # node --test test/**/*.test.js
 
 - Every `src/*.js` module has a matching `test/*.test.js`
 - `test/skill.test.js` asserts that `SKILL.md` documents every subcommand and flag in the `COMMANDS` table of `src/args.js`. Add new commands and flags to both, or CI fails
-- CI runs the tests (`test.yml`) and ESLint (`lint.yml`) on Node 22 for pushes to `main` and `renovate/**` and for pull requests
+- CI runs the tests (`test.yml`, Node 22 and 24) and ESLint (`lint.yml`, Node 22) for pushes to `main` and `renovate/**` and for pull requests
 
 ## Code style and linting
 
