@@ -35,11 +35,11 @@ CI jobs that always operate against the same upstream.
 - `--repo owner/repo` overrides parsing entirely, while platform/host still
   derive from the remote.
 - `revkit detect` reflects the resolved target and its `source`
-  (`flag`/`env`/`default`). See [Output contract](output-schema.md).
+  (`flag`/`env`/`default`). See [Output contract](reference/output.md).
 - With no flags or env set, behaviour is identical to targeting `origin`
   directly.
 
 ## See also
 
-- [Review workflow](review-workflow.md): `revkit detect` and `revkit pr`,
+- [Review workflow](reference/review.md): `revkit detect` and `revkit pr`,
   the two commands most affected by targeting

@@ -122,7 +122,7 @@ revkit reply PRRT_kwDOA1b2Cc5xYzAB --resolve -- "--force is not needed here"
 
 ## See also
 
-- [Review workflow](review-workflow.md): where `reply`/`resolve` fit in the
+- [Review workflow](review.md): where `reply`/`resolve` fit in the
   detect → comments → reply → status loop
-- [Output contract](output-schema.md): the `schemaVersion` envelope and exit
+- [Output contract](output.md): the `schemaVersion` envelope and exit
   codes shared by every command

@@ -34,5 +34,5 @@ the CLI.
 
 ## See also
 
-- [Output contract](output-schema.md): the `schemaVersion` contract
+- [Output contract](reference/output.md): the `schemaVersion` contract
   `SKILL.md` teaches an agent to rely on

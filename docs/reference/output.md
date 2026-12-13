@@ -18,16 +18,16 @@ detail, including flags, lives on each command's own page.
 
 | Command | Payload |
 |---------|--------|
-| [`detect`](review-workflow.md#revkit-detect) | `{ platform, owner, repo, branch, remote, source, host }` |
-| [`whoami`](review-workflow.md#revkit-whoami) | `{ user, platform }` |
-| [`pr`](review-workflow.md#revkit-pr) | `{ platform, number, title, url, state, author }` |
+| [`detect`](review.md#revkit-detect) | `{ platform, owner, repo, branch, remote, source, host }` |
+| [`whoami`](review.md#revkit-whoami) | `{ user, platform }` |
+| [`pr`](review.md#revkit-pr) | `{ platform, number, title, url, state, author }` |
 | [`comments`](comments.md) | `items: [{ id, discussionId, author, body, file, line, resolved, createdAt }]`; with `--with-replies`, adds `replies: [{ id, author, body, createdAt }]` |
 | [`reply`](comments.md#replying-and-resolving) | `{ success, id }`; with `--resolve`, `{ success, id, resolved }` |
 | [`resolve`](comments.md#replying-and-resolving) | `{ success }` |
 | [`checks`](checks.md) | `items: [{ name, state, conclusion, duration, url }]` |
 | [`checks --log`](checks.md#--log-name) | `{ name, conclusion, url, log: { lines, truncated, totalLines } }` |
-| [`rerequest`](review-workflow.md#revkit-rerequest) | `{ success, reviewers: [<login>] }` |
-| [`status`](review-workflow.md#revkit-status) | `{ ready, pr, feedback: { total, resolved, unresolved }, pipeline: { state, url } }` |
+| [`rerequest`](review.md#revkit-rerequest) | `{ success, reviewers: [<login>] }` |
+| [`status`](review.md#revkit-status) | `{ ready, pr, feedback: { total, resolved, unresolved }, pipeline: { state, url } }` |
 
 ## Versioning policy
 
@@ -56,5 +56,5 @@ fields (a new optional key) do not bump it. Consumers should read
 
 - [Review comments](comments.md): the largest payload, and its two opt-in
   fields
-- [Targeting a fork](targeting.md): how `--repo`/`--remote` affect `detect`'s
+- [Targeting a fork](../configuration.md): how `--repo`/`--remote` affect `detect`'s
   `source` field

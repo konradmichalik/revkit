@@ -20,7 +20,7 @@ revkit is a Node.js CLI that abstracts Git platform operations (GitHub and GitLa
 - `src/pr.js`, `comments.js`, `status.js`, `checks.js`, `rerequest.js`, `whoami.js`: one module per subcommand area
 - `test/`: one `*.test.js` per module (`node:test`), plus `skill.test.js`
 - `SKILL.md`: self-contained agent instruction file shipped with the package
-- `docs/`: per-command flag semantics and output shapes, targeting, review workflow, agent integration
+- `docs/`: usage tasks, configuration (targeting), and `reference/` with per-command flag semantics, output shapes and exit codes
 
 ## CLI conventions
 

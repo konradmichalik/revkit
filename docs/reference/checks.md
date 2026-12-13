@@ -48,11 +48,11 @@ revkit checks --log "Test Suite" --raw      # keep ANSI + timestamps
   to 100; `truncated` signals when lines were cut.
 - Ambiguous check names reuse the exit-code-2 disambiguation pattern:
   `{ error: "multiple_checks", candidates: [...] }` on stdout. See
-  [Output contract](output-schema.md#exit-codes).
+  [Output contract](output.md#exit-codes).
 
 ## See also
 
-- [Review workflow](review-workflow.md): `revkit status` folds pipeline state
+- [Review workflow](review.md): `revkit status` folds pipeline state
   into one readiness check
-- [Output contract](output-schema.md): the `schemaVersion` envelope and exit
+- [Output contract](output.md): the `schemaVersion` envelope and exit
   codes shared by every command

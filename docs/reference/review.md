@@ -13,7 +13,7 @@ revkit detect
 Detects the platform, repository and branch from the git remote, without
 looking up a PR. Returns `{ schemaVersion, platform, owner, repo, branch, remote, source, host }`.
 `source` is `flag`, `env` or `default`, reflecting how the target repository
-was resolved. See [Targeting a fork](targeting.md).
+was resolved. See [Targeting a fork](../configuration.md).
 
 ## `revkit whoami`
 
@@ -45,7 +45,7 @@ when there's exactly one candidate.
 
 If the branch has more than one open PR/MR, this exits with code 2 and a
 `multiple_merge_requests` candidate list on stdout instead of guessing. See
-[Output contract](output-schema.md#exit-codes).
+[Output contract](output.md#exit-codes).
 
 ## `revkit status`
 
@@ -106,5 +106,5 @@ login for each.
 ## See also
 
 - [Review comments](comments.md): filtering, diff context, full reply chains
-- [Output contract](output-schema.md): the `schemaVersion` envelope and exit
+- [Output contract](output.md): the `schemaVersion` envelope and exit
   codes shared by every command
