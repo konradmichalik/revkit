@@ -1,45 +1,44 @@
-# Targeting a non-origin repository
+# Configuration
 
-By default `revkit` resolves the target repository from the `origin` git
-remote. For fork-based PRs, where the PR lives on the upstream repo but
-`origin` points at your fork, override the target. These flags work on
-**every** subcommand, with this precedence (highest first):
+Which repository revkit talks to. Everything else is detected from the git remote and the authenticated `gh` or `glab` CLI.
 
-1. CLI flags `--repo <owner/repo>` and/or `--remote <name>`
-2. Env vars `REVKIT_REPO` (owner/repo) and `REVKIT_REMOTE`
-3. Default: `origin`
+| Setting | Kind | Default |
+| --- | --- | --- |
+| [`--repo`](#--repo) | Flag on every subcommand | not set |
+| [`--remote`](#--remote) | Flag on every subcommand | `origin` |
+| [`REVKIT_REPO`](#revkit_repo) | Environment variable | not set |
+| [`REVKIT_REMOTE`](#revkit_remote) | Environment variable | not set |
 
-```bash
-revkit status --remote upstream --pr 42
-```
+Precedence, highest first: the flags, then the environment variables, then the `origin` remote. Flags win as a group: `--remote` alone also ignores `REVKIT_REPO`. With nothing set, revkit targets `origin`. [`revkit detect`](reference/review.md#revkit-detect) shows the resolved target and its `source`: `flag`, `env` or `default`.
 
-That resolves owner/repo from the `upstream` remote's URL and checks
-readiness for PR #42 there.
+## `--repo`
+
+Sets the target as `owner/repo` directly, without parsing a remote URL. The owner may contain slashes, for GitLab groups. Platform and host are still derived from the remote (`--remote`, `REVKIT_REMOTE` or `origin`).
 
 ```bash
 revkit comments --unresolved --repo octocat/upstream-repo --pr 42
 ```
 
-That overrides owner/repo directly, no remote lookup involved.
+## `--remote`
+
+Parses owner and repository from the URL of this git remote, SSH or HTTPS. Values outside a safe character set, or starting with `-`, are rejected.
+
+```bash
+revkit status --remote upstream --pr 42
+```
+
+## `REVKIT_REPO`
+
+The environment form of [`--repo`](#--repo). A flag on the command line wins over it.
+
+```bash
+REVKIT_REPO=octocat/upstream-repo revkit status --pr 42
+```
+
+## `REVKIT_REMOTE`
+
+The environment form of [`--remote`](#--remote), useful for CI jobs that always work against the same upstream.
 
 ```bash
 REVKIT_REMOTE=upstream revkit status
 ```
-
-Same as the first example, via environment instead of a flag. Useful for
-CI jobs that always operate against the same upstream.
-
-## How resolution works
-
-- `--remote <name>` parses owner/repo from that remote's URL (SSH or HTTPS).
-- `--repo owner/repo` overrides parsing entirely, while platform/host still
-  derive from the remote.
-- `revkit detect` reflects the resolved target and its `source`
-  (`flag`/`env`/`default`). See [Output contract](reference/output.md).
-- With no flags or env set, behaviour is identical to targeting `origin`
-  directly.
-
-## See also
-
-- [Review workflow](reference/review.md): `revkit detect` and `revkit pr`,
-  the two commands most affected by targeting
