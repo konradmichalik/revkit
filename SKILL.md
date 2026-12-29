@@ -57,7 +57,7 @@ commands) or the shape of each `items` entry (list commands).
 
 ```bash
 revkit detect                                    # { platform, owner, repo, branch, remote, source, host }
-revkit pr [--pr <n>]                             # { platform, number, title, url, state, author }
+revkit pr [--pr <n>]                             # { platform, number, title, url, state, author, headSha }
 revkit comments [--unresolved] [--context] [--with-replies] [--author <name>] [--file <path>] [--since <iso>] [--pr <n>]
                                                  # items: [{ id, discussionId, author, body, file, line, resolved, createdAt }]
 revkit reply <discussion-id> <body> [--resolve] [--pr <n>]   # { success, id } — with --resolve: { success, id, resolved }
