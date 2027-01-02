@@ -1,8 +1,14 @@
+<div align="center">
+
+![revkit icon](https://raw.githubusercontent.com/konradmichalik/revkit/main/icon.png)
+
 # revkit
 
 [![Test](https://github.com/konradmichalik/revkit/actions/workflows/test.yml/badge.svg)](https://github.com/konradmichalik/revkit/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/%40konradmichalik%2Frevkit.svg)](https://www.npmjs.com/package/@konradmichalik/revkit)
 [![License](https://img.shields.io/github/license/konradmichalik/revkit)](LICENSE)
+
+</div>
 
 AI coding assistants reviewing a PR spend tokens on every invocation figuring out platform-specific API routes, paginating raw responses, and branching between GitHub's GraphQL and GitLab's REST shapes. `revkit` moves that logic into a deterministic CLI: one command in, small normalized JSON out, identical on GitHub and GitLab.
 
